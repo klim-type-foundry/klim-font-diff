@@ -13,4 +13,4 @@ body:
     id: idea
     attributes:
       label: Your idea
-      description: How could hinting-diff help? Sketches and screenshots are welcome.
+      description: How could klim-font-diff help? Sketches and screenshots are welcome.

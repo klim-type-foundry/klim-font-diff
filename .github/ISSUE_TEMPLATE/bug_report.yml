@@ -20,8 +20,8 @@ body:
   - type: input
     id: version
     attributes:
-      label: hinting-diff version
-      description: The output of `hinting-diff --version`.
+      label: klim-font-diff version
+      description: The output of `klim-font-diff --version`.
       placeholder: e.g. 0.1.0
     validations:
       required: true

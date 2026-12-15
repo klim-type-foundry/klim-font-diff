@@ -268,22 +268,24 @@ def _copy_font(filename: str, output_path: Path) -> str:
     makes its screenshots differ by a pixel.
     """
     font_name = f"hinting-{filename}"
-    font_data = resources.files("hinting_diff").joinpath("fonts", filename).read_bytes()
+    font_data = (
+        resources.files("klim_font_diff").joinpath("fonts", filename).read_bytes()
+    )
     output_path.joinpath(font_name).write_bytes(font_data)
     return _css_url(font_name)
 
 
-# hinting-diff's UI, which write_ui_assets() copies next to a page
-UI_CSS_FILENAME = "hinting-diff-ui.css"
-UI_JS_FILENAME = "hinting-diff-ui.js"
+# klim-font-diff's UI, which write_ui_assets() copies next to a page
+UI_CSS_FILENAME = "klim-font-diff-ui.css"
+UI_JS_FILENAME = "klim-font-diff-ui.js"
 
 
 def write_ui_assets(output_path: Path) -> list[Path]:
     """
-    Copies hinting-diff's UI into `output_path`: its stylesheet (`UI_CSS_FILENAME`)
+    Copies klim-font-diff's UI into `output_path`: its stylesheet (`UI_CSS_FILENAME`)
     and script (`UI_JS_FILENAME`), which the hinting page uses, and other pages can
     use to look and work like it, e.g. the other pages of a diff report. The script
-    puts its functions on `window.HintingDiffUI` (see the README's "Reusing the
+    puts its functions on `window.KlimFontDiffUI` (see the README's "Reusing the
     page's design"). Returns the files' paths.
     """
     output_path.mkdir(parents=True, exist_ok=True)
@@ -291,7 +293,7 @@ def write_ui_assets(output_path: Path) -> list[Path]:
     for filename in (UI_CSS_FILENAME, UI_JS_FILENAME):
         path = output_path.joinpath(filename)
         path.write_bytes(
-            resources.files("hinting_diff").joinpath(filename).read_bytes()
+            resources.files("klim_font_diff").joinpath(filename).read_bytes()
         )
         paths.append(path)
     return paths
@@ -393,7 +395,9 @@ def write_hinting_page(
         # screenshots show it
         "sharedText": shared_text,
     }
-    template = resources.files("hinting_diff").joinpath("page.html").read_text("utf-8")
+    template = (
+        resources.files("klim_font_diff").joinpath("page.html").read_text("utf-8")
+    )
     ui_css_path, ui_js_path = write_ui_assets(output_path)
     page_path.write_text(
         template.replace("{{title}}", html.escape(after_path.name))

@@ -3,7 +3,7 @@ Takes screenshots of hinting pages in a browser, to review fonts' hinting withou
 opening the pages, e.g. in CI. Browsers only apply TrueType hinting on Windows, so
 the screenshots only show it there.
 
-Needs the `screenshot` extra, e.g. `pip install "hinting-diff[screenshot]"`, and a
+Needs the `screenshot` extra, e.g. `pip install "klim-font-diff[screenshot]"`, and a
 browser: Microsoft Edge on Windows, or Playwright's Chromium elsewhere (installed
 with `playwright install chromium`).
 """
@@ -31,7 +31,7 @@ _VIEWPORT: "ViewportSize" = {"width": 1600, "height": 900}
 _READY_TIMEOUT = 30_000
 _EXTRA_MESSAGE = (
     'screenshots need the "screenshot" extra, e.g. '
-    'pip install "hinting-diff[screenshot]"'
+    'pip install "klim-font-diff[screenshot]"'
 )
 
 

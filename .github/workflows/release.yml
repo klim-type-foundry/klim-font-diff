@@ -1,4 +1,4 @@
-name: Ship hinting-diff release
+name: Ship klim-font-diff release
 on:
   push:
     branches:
@@ -89,7 +89,7 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: pypi
-      url: https://pypi.org/project/hinting-diff/${{ needs.build.outputs.version }}/
+      url: https://pypi.org/project/klim-font-diff/${{ needs.build.outputs.version }}/
     permissions:
       id-token: write
     steps:

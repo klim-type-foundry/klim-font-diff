@@ -6,14 +6,14 @@ import urllib.parse
 import pytest
 from PIL import Image
 
-from hinting_diff import (
+from klim_font_diff import (
     open_browser,
     take_screenshots,
     write_hinting_page,
     write_screenshot_list,
 )
-from hinting_diff.cli import main
-from hinting_diff.screenshot import _page_url
+from klim_font_diff.cli import main
+from klim_font_diff.screenshot import _page_url
 from tests.conftest import GLYPH_ORDER
 
 
@@ -115,7 +115,7 @@ def test_open_browser_without_extra(monkeypatch):
     # As if Playwright wasn't installed
     monkeypatch.setitem(sys.modules, "playwright.sync_api", None)
     with (
-        pytest.raises(ImportError, match=r"hinting-diff\[screenshot\]"),
+        pytest.raises(ImportError, match=r"klim-font-diff\[screenshot\]"),
         open_browser(),
     ):
         pass
@@ -124,13 +124,15 @@ def test_open_browser_without_extra(monkeypatch):
 def test_main_screenshot(font_path, tmp_path, capsys, monkeypatch, browser):
     # The module's browser, as only one Playwright can run at a time
     monkeypatch.setattr(
-        "hinting_diff.cli.open_browser", lambda: contextlib.nullcontext(browser)
+        "klim_font_diff.cli.open_browser", lambda: contextlib.nullcontext(browser)
     )
     monkeypatch.setattr(sys, "platform", "linux")
     output_path = tmp_path.joinpath("out")
     args = [str(font_path), str(font_path), "-o", str(output_path)]
 
-    assert main([*args, "--screenshot", "--screenshot-ppem", "12", "20"]) == 0
+    assert (
+        main(["hinting", *args, "--screenshot", "--screenshot-ppem", "12", "20"]) == 0
+    )
 
     list_path = output_path.joinpath("screenshots", "screenshots.json")
     parts = [screenshot["part"] for screenshot in json.loads(list_path.read_text())]
@@ -149,10 +151,10 @@ def test_main_screenshot_error(font_path, tmp_path, capsys, monkeypatch):
     def no_browser():
         raise RuntimeError("a browser couldn't be started")
 
-    monkeypatch.setattr("hinting_diff.cli.open_browser", no_browser)
+    monkeypatch.setattr("klim_font_diff.cli.open_browser", no_browser)
     args = [str(font_path), str(font_path), "-o", str(tmp_path), "--screenshot"]
     # The page is still written
-    assert main(args) == 1
+    assert main(["hinting", *args]) == 1
     assert tmp_path.joinpath("Test-Regular-hinting.html").is_file()
     assert "error: a browser couldn't be started" in capsys.readouterr().err
 
@@ -169,6 +171,6 @@ def test_main_screenshot_error(font_path, tmp_path, capsys, monkeypatch):
 )
 def test_main_screenshot_bad_sizes(font_path, capsys, option, value):
     with pytest.raises(SystemExit) as exit_info:
-        main([str(font_path), str(font_path), "--screenshot", option, value])
+        main(["hinting", str(font_path), str(font_path), "--screenshot", option, value])
     assert exit_info.value.code == 2
     assert repr(value) in capsys.readouterr().err

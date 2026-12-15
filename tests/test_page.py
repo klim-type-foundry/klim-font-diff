@@ -6,7 +6,7 @@ from pathlib import Path
 import pytest
 from fontTools.ttLib import TTFont
 
-from hinting_diff import (
+from klim_font_diff import (
     GLYPH_CODEPOINT_START,
     UI_CSS_FILENAME,
     UI_JS_FILENAME,
@@ -187,7 +187,7 @@ def test_write_hinting_page_closes_fonts(font_path, tmp_path, monkeypatch):
 
     monkeypatch.setattr(TTFont, "__init__", record_init)
     monkeypatch.setattr(TTFont, "close", record_close)
-    monkeypatch.setattr("hinting_diff.page.match_glyphs", fail)
+    monkeypatch.setattr("klim_font_diff.page.match_glyphs", fail)
     with pytest.raises(ValueError, match="can't match the glyphs"):
         write_hinting_page(font_path, font_path, tmp_path)
     assert opened
@@ -399,7 +399,7 @@ def test_write_hinting_page_fallback_fonts(
     # works without an internet connection, with their licences in the package
     page = write_hinting_page(font_path, font_path, tmp_path).read_text()
     assert f'font-family: "{family}"; src: url("hinting-{filename}")' in page
-    fonts = resources.files("hinting_diff").joinpath("fonts")
+    fonts = resources.files("klim_font_diff").joinpath("fonts")
     copy = tmp_path.joinpath(f"hinting-{filename}")
     assert copy.read_bytes() == fonts.joinpath(filename).read_bytes()
     assert TTFont(copy)["name"].getDebugName(1) == family
@@ -459,14 +459,14 @@ def test_write_ui_assets(tmp_path):
     output_path = tmp_path.joinpath("output", "nested")
     paths = write_ui_assets(output_path)
     assert paths == [
-        output_path.joinpath("hinting-diff-ui.css"),
-        output_path.joinpath("hinting-diff-ui.js"),
+        output_path.joinpath("klim-font-diff-ui.css"),
+        output_path.joinpath("klim-font-diff-ui.js"),
     ]
-    package = resources.files("hinting_diff")
+    package = resources.files("klim_font_diff")
     for path in paths:
         assert path.read_bytes() == package.joinpath(path.name).read_bytes()
     # The script's functions are on one global, for other pages to use
-    assert "window.HintingDiffUI = ui;" in paths[1].read_text()
+    assert "window.KlimFontDiffUI = ui;" in paths[1].read_text()
 
 
 def test_write_hinting_page_ui_assets(font_path, tmp_path):
@@ -484,8 +484,8 @@ def test_write_hinting_page_ui_assets(font_path, tmp_path):
 
 
 def test_ui_script_api_documented():
-    # The functions on window.HintingDiffUI, which the README lists
-    script = resources.files("hinting_diff").joinpath(UI_JS_FILENAME).read_text()
+    # The functions on window.KlimFontDiffUI, which the README lists
+    script = resources.files("klim_font_diff").joinpath(UI_JS_FILENAME).read_text()
     names = re.findall(r"^  ui\.(\w+) = ", script, flags=re.MULTILINE)
     assert "parseSizes" in names
     readme = Path(__file__).parent.parent.joinpath("README.md").read_text()

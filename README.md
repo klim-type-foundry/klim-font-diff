@@ -1,20 +1,24 @@
-# hinting-diff
+# klim-font-diff
 
-[![PyPI](https://img.shields.io/pypi/v/hinting-diff)](https://pypi.org/project/hinting-diff/)
-[![Python versions](https://img.shields.io/pypi/pyversions/hinting-diff)](https://pypi.org/project/hinting-diff/)
-[![Checks](https://github.com/klim-type-foundry/hinting-diff/actions/workflows/check.yml/badge.svg?branch=main)](https://github.com/klim-type-foundry/hinting-diff/actions/workflows/check.yml)
-[![Licence](https://img.shields.io/pypi/l/hinting-diff)](https://github.com/klim-type-foundry/hinting-diff/blob/main/LICENSE.txt)
+[![PyPI](https://img.shields.io/pypi/v/klim-font-diff)](https://pypi.org/project/klim-font-diff/)
+[![Python versions](https://img.shields.io/pypi/pyversions/klim-font-diff)](https://pypi.org/project/klim-font-diff/)
+[![Checks](https://github.com/klim-type-foundry/klim-font-diff/actions/workflows/check.yml/badge.svg?branch=main)](https://github.com/klim-type-foundry/klim-font-diff/actions/workflows/check.yml)
+[![Licence](https://img.shields.io/pypi/l/klim-font-diff)](https://github.com/klim-type-foundry/klim-font-diff/blob/main/LICENSE.txt)
 
-Compare the TrueType hinting of two versions of a font, or a family of fonts,
-in a browser.
+Compare two versions of a font, or a family of fonts, in a browser. For now, it
+compares their TrueType hinting.
 
-`hinting-diff` writes an HTML page that shows every glyph of a font, encoded or
+> [!NOTE]
+> klim-font-diff was called hinting-diff until version 0.6.0. See
+> [Renamed from hinting-diff](#renamed-from-hinting-diff).
+
+`klim-font-diff hinting` writes an HTML page that shows every glyph of a font, encoded or
 not, rendered with its hinting at a size in pixels per em (ppem), for the old
 and the new version of the font. Click **old**/**new** to switch between them
 and see what changed. For a family, it writes a page for each font, and an index
 page that links to them.
 
-![A waterfall of the letter "a" from 8 to 19 ppem, switching between the old, unhinted font, whose small sizes are blurry and uneven, and the new, hinted font, whose small sizes are sharper and more even](https://raw.githubusercontent.com/klim-type-foundry/hinting-diff/main/docs/hinting-diff.webp)
+![A waterfall of the letter "a" from 8 to 19 ppem, switching between the old, unhinted font, whose small sizes are blurry and uneven, and the new, hinted font, whose small sizes are sharper and more even](https://raw.githubusercontent.com/klim-type-foundry/klim-font-diff/main/docs/klim-font-diff.webp)
 
 <sub>Source Sans Pro without hinting (old) and hinted with ttfautohint (new), in
 Firefox on Windows 11, enlarged 3×.</sub>
@@ -26,7 +30,7 @@ Firefox 52, for checking hinting on old versions of Windows.
 ## Install
 
 ```shell
-pip install hinting-diff
+pip install klim-font-diff
 ```
 
 It needs Python 3.11 or later, and installs
@@ -37,16 +41,31 @@ To take screenshots of the pages (see [Screenshots](#screenshots)), install the
 [Pillow](https://python-pillow.org):
 
 ```shell
-pip install "hinting-diff[screenshot]"
+pip install "klim-font-diff[screenshot]"
 ```
 
 ## Usage
 
+klim-font-diff has a command for each comparison: for now, `hinting`. The `all`
+command runs every comparison, and it's what runs without a command, so these
+are the same:
+
 ```shell
-hinting-diff old/Family-Regular.ttf new/Family-Regular.ttf -o hinting-diff/
+klim-font-diff old/ new/
+klim-font-diff all old/ new/
 ```
 
-This writes `hinting-diff/Family-Regular-hinting.html`, with copies of both
+The commands take the same arguments. A folder with a command's name has to be
+given as e.g. `./hinting`. For now, `all` only writes the hinting pages, so the
+rest of this README uses `klim-font-diff hinting`.
+
+### Comparing hinting
+
+```shell
+klim-font-diff hinting old/Family-Regular.ttf new/Family-Regular.ttf -o klim-font-diff/
+```
+
+This writes `klim-font-diff/Family-Regular-hinting.html`, with copies of both
 fonts and of the two fonts it uses for missing glyphs and characters next to it
 (see [How it works](#how-it-works)), and prints the page's path. Open it in a browser on Windows.
 
@@ -55,8 +74,8 @@ with `-fb`/`--fonts-before` and `-fa`/`--fonts-after`, as in
 [diffenator2](https://github.com/googlefonts/diffenator2):
 
 ```shell
-hinting-diff old/ new/
-hinting-diff -fb old/*.ttf -fa new/*.ttf
+klim-font-diff hinting old/ new/
+klim-font-diff hinting -fb old/*.ttf -fa new/*.ttf
 ```
 
 Fonts are matched by their file names, and folders' subfolders are searched too.
@@ -68,14 +87,14 @@ a single new font, given on their own, are compared whatever their names.
 If a font can't be read, the other fonts' pages are still written, and the
 command exits with an error.
 
-The output folder is optional, and is `hinting-diff` by default. All the
+The output folder is optional, and is `klim-font-diff` by default. All the
 options:
 
 ```text
 usage: 
-  hinting-diff [-h] [-o OUT] [--old-names FILE] [--screenshot ...] [--version] BEFORE AFTER
-  hinting-diff [-h] [-o OUT] [--old-names FILE] [--screenshot ...] [--version] -fb FONT [FONT ...] -fa FONT [FONT ...]
-  hinting-diff [-h] [-o OUT] [--old-names FILE] [--screenshot ...] [--version] AFTER [AFTER ...] --commit [REF]
+  klim-font-diff hinting [-h] [-o OUT] [--old-names FILE] [--screenshot ...] [--version] BEFORE AFTER
+  klim-font-diff hinting [-h] [-o OUT] [--old-names FILE] [--screenshot ...] [--version] -fb FONT [FONT ...] -fa FONT [FONT ...]
+  klim-font-diff hinting [-h] [-o OUT] [--old-names FILE] [--screenshot ...] [--version] AFTER [AFTER ...] --commit [REF]
 
 Write pages to compare the TrueType hinting of two versions of fonts. Give the
 old and new font, or folders of them, or several fonts with -fb and -fa: fonts
@@ -99,7 +118,7 @@ options:
                         the last commit)
   -o OUT, --out OUT, --output OUT
                         folder for the pages and copies of the fonts (default:
-                        hinting-diff)
+                        klim-font-diff)
   --old-names FILE      a text file of renamed glyphs, each on a line with its
                         old and new name, e.g. "Ahoi Ahookabove", to show them
                         in the same place in the old and the new font. If
@@ -169,9 +188,9 @@ In a git repository, give only the new fonts, or folders of them, with
 `--commit` to compare them with the fonts at the same paths in a commit:
 
 ```shell
-hinting-diff fonts/ttf/ --commit
-hinting-diff fonts/ttf/*.ttf --commit HEAD~1
-hinting-diff fonts/ttf/Family-Regular.ttf --commit v1.2.0
+klim-font-diff hinting fonts/ttf/ --commit
+klim-font-diff hinting fonts/ttf/*.ttf --commit HEAD~1
+klim-font-diff hinting fonts/ttf/Family-Regular.ttf --commit v1.2.0
 ```
 
 By default, the fonts are compared with the last commit (`HEAD`), e.g. to check
@@ -193,7 +212,7 @@ font, e.g. to review hinting in CI, or to see it on a Windows computer without
 opening each page:
 
 ```shell
-hinting-diff old/ new/ --screenshot
+klim-font-diff hinting old/ new/ --screenshot
 ```
 
 Browsers only apply TrueType hinting on Windows, so take them on Windows: on
@@ -240,7 +259,7 @@ list's path.
 
 ### Screenshots in GitHub Actions
 
-hinting-diff has a [reusable workflow](https://docs.github.com/en/actions/sharing-automations/reusing-workflows)
+klim-font-diff hinting has a [reusable workflow](https://docs.github.com/en/actions/sharing-automations/reusing-workflows)
 that takes the screenshots on a Windows runner, so you can review hinting from
 any computer, e.g. on a pull request:
 
@@ -250,7 +269,7 @@ on:
 
 jobs:
   hinting:
-    uses: klim-type-foundry/hinting-diff/.github/workflows/screenshots.yml@v0.5.0
+    uses: klim-type-foundry/klim-font-diff/.github/workflows/screenshots.yml@v0.6.0
     with:
       fonts: fonts/ttf
 ```
@@ -258,8 +277,8 @@ jobs:
 It compares the fonts with the same fonts in the pull request's base commit, as
 `--commit` does, uploads the pages and screenshots as an artifact named
 `hinting-screenshots`, and lists the screenshots that changed in the job's
-summary, with a link to the artifact. It installs the release of hinting-diff
-that matches the tag you give, e.g. `v0.5.0`. GitHub's Windows runners render
+summary, with a link to the artifact. It installs the release of klim-font-diff
+that matches the tag you give, e.g. `v0.6.0`. GitHub's Windows runners render
 with ClearType at 100% display scaling, in Microsoft Edge, which is already
 installed there.
 
@@ -276,7 +295,7 @@ Its inputs, all optional but `fonts`:
 | `lfs` | `true` to download [Git LFS](https://git-lfs.com) files, for fonts stored in Git LFS (default: `false`) |
 | `artifact-name` | The artifact's name (default: `hinting-screenshots`) |
 | `retention-days` | Days to keep the artifact for, e.g. `10` (default: `0`, the repository's setting, which is 90 days unless it's changed) |
-| `package` | The hinting-diff package to install, as a pip requirement (default: the release the workflow is from) |
+| `package` | The klim-font-diff package to install, as a pip requirement (default: the release the workflow is from) |
 
 Its outputs are `artifact-url`, the artifact's URL, and `changed`, the number of
 screenshots that changed, e.g. for a later job to comment on the pull request.
@@ -293,7 +312,7 @@ on:
 jobs:
   hinting:
     if: github.event.label.name == 'hinting screenshots'
-    uses: klim-type-foundry/hinting-diff/.github/workflows/screenshots.yml@v0.5.0
+    uses: klim-type-foundry/klim-font-diff/.github/workflows/screenshots.yml@v0.6.0
     with:
       fonts: fonts/ttf
 ```
@@ -342,14 +361,14 @@ pages as part of a bigger report.
 ```python
 from pathlib import Path
 
-from hinting_diff import write_hinting_page
+from klim_font_diff import write_hinting_page
 
 page_path = write_hinting_page(
     Path("old/Family-Regular.ttf"),
     Path("new/Family-Regular.ttf"),
-    Path("hinting-diff"),
+    Path("klim-font-diff"),
 )
-print(page_path)  # hinting-diff/Family-Regular-hinting.html
+print(page_path)  # klim-font-diff/Family-Regular-hinting.html
 ```
 
 Its arguments are:
@@ -369,8 +388,8 @@ It returns the page's path. The copies of the fonts are saved next to the page a
 `hinting-old-<new font's file name>` and `hinting-new-<new font's file name>`, so
 pages for several fonts can share a folder. The fonts for missing glyphs and
 characters are saved next to it too, as `hinting-AND-Regular.otf` and
-`hinting-AdobeBlank.otf`, and so is the page's UI, as `hinting-diff-ui.css` and
-`hinting-diff-ui.js` (see [Reusing the page's design](#reusing-the-pages-design)).
+`hinting-AdobeBlank.otf`, and so is the page's UI, as `klim-font-diff-ui.css` and
+`klim-font-diff-ui.js` (see [Reusing the page's design](#reusing-the-pages-design)).
 
 It doesn't check that the fonts exist first: a missing or broken font raises
 fontTools' or Python's own error (e.g. `FileNotFoundError`), and a font with too
@@ -384,17 +403,17 @@ does, and `write_index_page()` writes a page that links to hinting pages:
 ```python
 from pathlib import Path
 
-from hinting_diff import match_fonts, write_hinting_page, write_index_page
+from klim_font_diff import match_fonts, write_hinting_page, write_index_page
 
 font_match = match_fonts([Path("old")], [Path("new")])
 for after_path in font_match.only_after:
     print(f"{after_path.name} is new")
 page_paths = [
-    write_hinting_page(before_path, after_path, Path("hinting-diff"))
+    write_hinting_page(before_path, after_path, Path("klim-font-diff"))
     for before_path, after_path in font_match.pairs
 ]
-index_path = write_index_page(page_paths, Path("hinting-diff"))
-print(index_path)  # hinting-diff/index.html
+index_path = write_index_page(page_paths, Path("klim-font-diff"))
+print(index_path)  # klim-font-diff/index.html
 ```
 
 - `match_fonts(before_paths, after_paths)` takes the old and the new fonts, each
@@ -425,7 +444,7 @@ to `match_fonts()` as the old fonts:
 import tempfile
 from pathlib import Path
 
-from hinting_diff import match_fonts, save_fonts_at_commit
+from klim_font_diff import match_fonts, save_fonts_at_commit
 
 fonts_path = Path("fonts/ttf")
 with tempfile.TemporaryDirectory() as temp_folder:
@@ -469,7 +488,7 @@ from pathlib import Path
 
 from fontTools.ttLib import TTFont
 
-from hinting_diff import add_glyph_codepoints, get_named_instances
+from klim_font_diff import add_glyph_codepoints, get_named_instances
 
 codepoints = add_glyph_codepoints(
     Path("new/Family-Regular.ttf"), Path("Family-Regular-pua.ttf")
@@ -486,13 +505,13 @@ with TTFont("new/Family-Regular.ttf", lazy=True) as font:
 The page's menus, titles, strip and sample text are in a stylesheet and a script
 of their own, so other pages can look and work like it, e.g. the other pages of a
 report that the hinting page is part of. `write_ui_assets(output_path)` copies
-them into a folder, as `hinting-diff-ui.css` (`UI_CSS_FILENAME`) and
-`hinting-diff-ui.js` (`UI_JS_FILENAME`), and returns their paths:
+them into a folder, as `klim-font-diff-ui.css` (`UI_CSS_FILENAME`) and
+`klim-font-diff-ui.js` (`UI_JS_FILENAME`), and returns their paths:
 
 ```python
 from pathlib import Path
 
-from hinting_diff import write_ui_assets
+from klim_font_diff import write_ui_assets
 
 css_path, js_path = write_ui_assets(Path("report"))
 ```
@@ -501,11 +520,11 @@ Then add them to a page, the stylesheet before the page's own styles and the
 script before its own script:
 
 ```html
-<link rel="stylesheet" href="hinting-diff-ui.css">
+<link rel="stylesheet" href="klim-font-diff-ui.css">
 ...
-<script src="hinting-diff-ui.js"></script>
+<script src="klim-font-diff-ui.js"></script>
 <script>
-var ui = window.HintingDiffUI;
+var ui = window.KlimFontDiffUI;
 var strip = ui.createStrip("old");
 document.getElementById("font-toggle").addEventListener("click", function () {
   font = ui.otherFont(font);
@@ -528,7 +547,7 @@ has, and styles these classes and ids:
 - `.text-stack`, `.box-text` and `.text-ghost`: text that's as tall in both fonts.
 - `.waterfall-toggle`, `.text-line` and `.size-label`: a waterfall under the text.
 
-The script puts these on `window.HintingDiffUI`. Like the hinting page, it only
+The script puts these on `window.KlimFontDiffUI`. Like the hinting page, it only
 uses ES5, so it works in old browsers, e.g. Internet Explorer 11:
 
 - `parseSizes(text, maxSize)`: sizes typed like print page ranges, e.g. `8-64`
@@ -568,9 +587,9 @@ uses ES5, so it works in old browsers, e.g. Internet Explorer 11:
 - `setChildren(element, children)`, `removeChildren(element)` and
   `setHidden(element, hidden)`: DOM helpers that work in old browsers.
 
-The stylesheet's classes and the script's functions are part of hinting-diff's
+The stylesheet's classes and the script's functions are part of klim-font-diff's
 API: a change that would break a page that uses them is a breaking change, and
-comes in a new minor version while hinting-diff's version is 0.x.
+comes in a new minor version while klim-font-diff's version is 0.x.
 
 ### Taking screenshots
 
@@ -580,16 +599,16 @@ With the `screenshot` extra, `open_browser()` starts a browser, and
 ```python
 from pathlib import Path
 
-from hinting_diff import open_browser, take_screenshots, write_screenshot_list
+from klim_font_diff import open_browser, take_screenshots, write_screenshot_list
 
-output_path = Path("hinting-diff/screenshots")
+output_path = Path("klim-font-diff/screenshots")
 with open_browser() as browser:
     screenshots = take_screenshots(
-        Path("hinting-diff/Family-Regular-hinting.html"), output_path, browser
+        Path("klim-font-diff/Family-Regular-hinting.html"), output_path, browser
     )
 for screenshot in screenshots:
     if screenshot.changed:
-        print(screenshot.new)  # e.g. hinting-diff/screenshots/Family-Regular-text-new.png
+        print(screenshot.new)  # e.g. klim-font-diff/screenshots/Family-Regular-text-new.png
 write_screenshot_list(screenshots, output_path)
 ```
 
@@ -614,7 +633,7 @@ write_screenshot_list(screenshots, output_path)
   writes the list of screenshots (see [Screenshots](#screenshots)) and returns
   its path. Its paths are relative to `output_path`.
 
-`hinting_diff.__version__` is the package's version.
+`klim_font_diff.__version__` is the package's version.
 
 ## How it works
 
@@ -669,13 +688,33 @@ with the page if you move it. They're
 licensed under the SIL Open Font License 1.1, and their licences are in the
 package's `fonts` folder.
 
+## Renamed from hinting-diff
+
+hinting-diff was renamed to klim-font-diff in version 0.6.0, so it can compare
+more than hinting. To move to it:
+
+- Install `klim-font-diff` instead of `hinting-diff`.
+- Run `klim-font-diff hinting` instead of `hinting-diff`, with the same
+  arguments. The `hinting-diff` command still works for now, with a warning.
+- Import `klim_font_diff` instead of `hinting_diff`, with the same functions.
+- The page's UI files are now `klim-font-diff-ui.css` and `klim-font-diff-ui.js`,
+  and the script's functions are on `window.KlimFontDiffUI`. They're still on
+  `window.HintingDiffUI` too, for now.
+- The default output folder is now `klim-font-diff`.
+- Call the reusable workflow at `klim-type-foundry/klim-font-diff` instead of
+  `klim-type-foundry/hinting-diff`.
+
+The last release of `hinting-diff` only installs `klim-font-diff`, and its
+`hinting_diff` module imports `klim_font_diff`, so projects that haven't moved
+yet keep working.
+
 ## Contributing
 
 Bug reports, ideas and pull requests are welcome: see the
-[contributing guide](https://github.com/klim-type-foundry/hinting-diff/blob/main/CONTRIBUTING.md)
+[contributing guide](https://github.com/klim-type-foundry/klim-font-diff/blob/main/CONTRIBUTING.md)
 for how to set up the project and make a change. Please report security
 problems privately, as the
-[security policy](https://github.com/klim-type-foundry/hinting-diff/blob/main/SECURITY.md)
+[security policy](https://github.com/klim-type-foundry/klim-font-diff/blob/main/SECURITY.md)
 explains.
 
 ## Acknowledgements
@@ -687,9 +726,9 @@ are adapted from diffenator2's.
 
 ## Licence
 
-[Apache License 2.0](https://github.com/klim-type-foundry/hinting-diff/blob/main/LICENSE.txt),
+[Apache License 2.0](https://github.com/klim-type-foundry/klim-font-diff/blob/main/LICENSE.txt),
 except the fonts in
-[`src/hinting_diff/fonts`](https://github.com/klim-type-foundry/hinting-diff/tree/main/src/hinting_diff/fonts):
+[`src/klim_font_diff/fonts`](https://github.com/klim-type-foundry/klim-font-diff/tree/main/src/klim_font_diff/fonts):
 [Adobe NotDef](https://github.com/adobe-fonts/adobe-notdef) and
 [Adobe Blank](https://github.com/adobe-fonts/adobe-blank), Copyright Adobe,
 licensed under the [SIL Open Font License 1.1](https://openfontlicense.org), with

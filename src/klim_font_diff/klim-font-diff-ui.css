@@ -1,13 +1,13 @@
-/* hinting-diff's UI: the look of the hinting page's menus, titles, strip and
+/* klim-font-diff's UI: the look of the hinting page's menus, titles, strip and
    sample text, for the page and for other pages that want to look and work like
    it, e.g. the other pages of a diff report. write_ui_assets() copies this file
-   and hinting-diff-ui.js next to a page. See the README's "Reusing the page's
+   and klim-font-diff-ui.js next to a page. See the README's "Reusing the page's
    design".
 
    Pages have to work in old browsers too, as hinting is checked on old versions
    of Windows (e.g. Internet Explorer 11, Chrome 49 and Firefox 52), so newer CSS
    only refines a layout that works without it. Only class names and the ids of
-   hinting-diff's own elements are styled, apart from the look of diffenator2's
+   klim-font-diff's own elements are styled, apart from the look of diffenator2's
    pages below, so the file can be added to other pages. */
 
 /* The look of diffenator2's pages, so the hinting page fits in with them in a
@@ -34,7 +34,7 @@ body { font-family: Helvetica; }
 
 /* A strip down the left edge of the page, so it's clear at a glance which font is
    shown: blue for old, yellow for new, as light and as saturated as each other
-   (see HintingDiffUI.createStrip()) */
+   (see KlimFontDiffUI.createStrip()) */
 #font-strip { position: fixed; top: 0; bottom: 0; left: 0; width: 4px;
   z-index: 100; }
 #font-strip.old { background-color: #248cf5; }
@@ -42,31 +42,31 @@ body { font-family: Helvetica; }
 
 /* The menus' labels on the left, and their fields in a column on the right, all
    as wide, in a table on each menu, which old browsers lay out too (see
-   HintingDiffUI.menuRow()) */
+   KlimFontDiffUI.menuRow()) */
 .nav-table { width: 100%; border-collapse: collapse; margin-top: 2px; }
 .nav-table td { padding: 2px 0; text-align: left; }
 .nav-table td + td { padding-left: 6px; text-align: right; }
 .nav-table select, .nav-table input { width: 7.5em; -webkit-box-sizing: border-box;
   box-sizing: border-box; }
-/* A waterfall's sizes (see HintingDiffUI.sizesField()) */
+/* A waterfall's sizes (see KlimFontDiffUI.sizesField()) */
 .sizes-input { border: 1px solid white; }
 /* Sizes that can't be read, which are ignored until they're fixed */
 .sizes-input.invalid { border-color: #f44; }
 
 /* The size and other details in a title, after the font's name in bold (see
-   HintingDiffUI.setBoxTitle()) */
+   KlimFontDiffUI.setBoxTitle()) */
 .title-details { font-weight: 300; }
 
 /* The text in the font that's shown, over the same text in the other font, which
    is hidden but takes up as much room: so the text is as tall as it is in the
    font that needs more lines, and switching fonts doesn't move what's below it
-   (see HintingDiffUI.textStack()) */
+   (see KlimFontDiffUI.textStack()) */
 .text-stack { display: -ms-flexbox; display: flex; -ms-flex-align: start;
   align-items: flex-start; }
 .text-stack > .box-text { -ms-flex: none; flex: none; width: 100%; }
 .text-stack > .text-ghost { margin-left: -100%; visibility: hidden; }
 /* Shows or hides a waterfall, under the text (see
-   HintingDiffUI.setWaterfallToggle()) */
+   KlimFontDiffUI.setWaterfallToggle()) */
 .waterfall-toggle { display: block; margin: 10pt 0; padding: 0; border: none;
   background: none; color: inherit; font-family: inherit; font-size: 8pt;
   font-weight: 700; cursor: pointer; }
