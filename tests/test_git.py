@@ -4,8 +4,8 @@ import subprocess
 import pytest
 from fontTools.ttLib import TTFont
 
-from hinting_diff import save_fonts_at_commit
-from hinting_diff.cli import main
+from klim_font_diff import save_fonts_at_commit
+from klim_font_diff.cli import main
 from tests.conftest import GLYPH_ORDER, build_font
 
 
@@ -101,7 +101,7 @@ def test_save_fonts_at_commit_errors(repo, tmp_path):
 def test_main_commit(repo, tmp_path, capsys):
     fonts_path = repo.joinpath("fonts", "ttf")
     output_path = tmp_path.joinpath("out")
-    assert main([str(fonts_path), "--commit", "-o", str(output_path)]) == 0
+    assert main(["hinting", str(fonts_path), "--commit", "-o", str(output_path)]) == 0
     out, err = capsys.readouterr()
     pages = [
         output_path.joinpath("Test-Bold-hinting.html"),
@@ -124,7 +124,7 @@ def test_main_commit_ref_and_fonts(repo, tmp_path, capsys):
     fonts_path = repo.joinpath("fonts", "ttf")
     output_path = tmp_path.joinpath("out")
     args = ["-fa", str(fonts_path / "Test-Regular.ttf"), "-o", str(output_path)]
-    assert main([*args, "--commit", "first"]) == 0
+    assert main(["hinting", *args, "--commit", "first"]) == 0
     assert capsys.readouterr().out == (
         f"{output_path.joinpath('Test-Regular-hinting.html')}\n"
     )
@@ -145,7 +145,7 @@ def test_main_commit_errors(repo, args, message, monkeypatch, capsys):
     if "missing" in args:
         args = ["Test-Regular.ttf", *args]
     with pytest.raises(SystemExit) as exit_info:
-        main(args)
+        main(["hinting", *args])
     assert exit_info.value.code == 2
     assert message in capsys.readouterr().err
 
@@ -154,5 +154,5 @@ def test_main_commit_taken_as_folder(repo, monkeypatch, capsys):
     # The folder is taken as the commit
     monkeypatch.chdir(repo)
     with pytest.raises(SystemExit):
-        main(["--commit", "fonts"])
+        main(["hinting", "--commit", "fonts"])
     assert "fonts was taken as the commit" in capsys.readouterr().err

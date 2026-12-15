@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>Hinting: {{title}}</title>
-<!-- hinting-diff's UI: the menus, titles, strip and sample text, which other pages
+<!-- klim-font-diff's UI: the menus, titles, strip and sample text, which other pages
      can use too (see write_ui_assets()) -->
 <link rel="stylesheet" href="{{ui_css}}">
 <style>
@@ -182,8 +182,8 @@ hinting on Windows, so open this page on Windows to inspect it.</p>
 // and Firefox 52 on old versions of Windows. tests/test_page.py checks for some of
 // the newer syntax and methods.
 var DATA = {{hinting_json}};
-// hinting-diff's UI, which other pages can use too (see hinting-diff-ui.js)
-var ui = window.HintingDiffUI;
+// klim-font-diff's UI, which other pages can use too (see klim-font-diff-ui.js)
+var ui = window.KlimFontDiffUI;
 var removeChildren = ui.removeChildren;
 var setChildren = ui.setChildren;
 var setHidden = ui.setHidden;
@@ -226,7 +226,7 @@ var glyphSizes = ui.sizesField(document.getElementById("glyph-sizes"), "8-56", {
 var DEFAULT_PPEM = 48;
 // The settings are kept for the browser tab's session, so they stay the same when
 // another font's page is opened in the same tab (e.g. in a report's frame)
-var SETTINGS_KEY = "hinting-diff";
+var SETTINGS_KEY = "klim-font-diff-hinting";
 // Like diffenator2's pages, one font is shown at a time, so switching between
 // them shows what changed
 var font = "old";

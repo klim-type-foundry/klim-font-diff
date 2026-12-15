@@ -656,49 +656,6 @@ wheels = [
 ]
 
 [[package]]
-name = "hinting-diff"
-source = { editable = "." }
-dependencies = [
-    { name = "fonttools" },
-]
-
-[package.optional-dependencies]
-screenshot = [
-    { name = "pillow" },
-    { name = "playwright" },
-]
-
-[package.dev-dependencies]
-dev = [
-    { name = "mypy" },
-    { name = "pillow" },
-    { name = "playwright" },
-    { name = "pre-commit" },
-    { name = "pytest" },
-    { name = "pytest-cov" },
-    { name = "twine" },
-]
-
-[package.metadata]
-requires-dist = [
-    { name = "fonttools", specifier = ">=4.40,<5" },
-    { name = "pillow", marker = "extra == 'screenshot'", specifier = ">=10.3,<14" },
-    { name = "playwright", marker = "extra == 'screenshot'", specifier = ">=1.40,<2" },
-]
-provides-extras = ["screenshot"]
-
-[package.metadata.requires-dev]
-dev = [
-    { name = "mypy", specifier = ">=2,<3" },
-    { name = "pillow", specifier = ">=10.3,<14" },
-    { name = "playwright", specifier = ">=1.40,<2" },
-    { name = "pre-commit", specifier = ">=4,<5" },
-    { name = "pytest", specifier = ">=9,<10" },
-    { name = "pytest-cov", specifier = ">=7,<8" },
-    { name = "twine", specifier = ">=7,<8" },
-]
-
-[[package]]
 name = "id"
 version = "1.6.1"
 source = { registry = "https://pypi.org/simple" }
@@ -811,6 +768,49 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/43/4b/674af6ef2f97d56f0ab5153bf0bfa28ccb6c3ed4d1babf4305449668807b/keyring-25.7.0.tar.gz", hash = "sha256:fe01bd85eb3f8fb3dd0405defdeac9a5b4f6f0439edbb3149577f244a2e8245b", size = 63516, upload-time = "2025-11-16T16:26:09.482Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/81/db/e655086b7f3a705df045bf0933bdd9c2f79bb3c97bfef1384598bb79a217/keyring-25.7.0-py3-none-any.whl", hash = "sha256:be4a0b195f149690c166e850609a477c532ddbfbaed96a404d4e43f8d5e2689f", size = 39160, upload-time = "2025-11-16T16:26:08.402Z" },
+]
+
+[[package]]
+name = "klim-font-diff"
+source = { editable = "." }
+dependencies = [
+    { name = "fonttools" },
+]
+
+[package.optional-dependencies]
+screenshot = [
+    { name = "pillow" },
+    { name = "playwright" },
+]
+
+[package.dev-dependencies]
+dev = [
+    { name = "mypy" },
+    { name = "pillow" },
+    { name = "playwright" },
+    { name = "pre-commit" },
+    { name = "pytest" },
+    { name = "pytest-cov" },
+    { name = "twine" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "fonttools", specifier = ">=4.40,<5" },
+    { name = "pillow", marker = "extra == 'screenshot'", specifier = ">=10.3,<14" },
+    { name = "playwright", marker = "extra == 'screenshot'", specifier = ">=1.40,<2" },
+]
+provides-extras = ["screenshot"]
+
+[package.metadata.requires-dev]
+dev = [
+    { name = "mypy", specifier = ">=2,<3" },
+    { name = "pillow", specifier = ">=10.3,<14" },
+    { name = "playwright", specifier = ">=1.40,<2" },
+    { name = "pre-commit", specifier = ">=4,<5" },
+    { name = "pytest", specifier = ">=9,<10" },
+    { name = "pytest-cov", specifier = ">=7,<8" },
+    { name = "twine", specifier = ">=7,<8" },
 ]
 
 [[package]]

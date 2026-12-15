@@ -1,12 +1,14 @@
-// hinting-diff's UI, for the hinting page and for other pages that want to look
+// klim-font-diff's UI, for the hinting page and for other pages that want to look
 // and work like it, e.g. the other pages of a diff report: the strip that shows
 // which font is on, the menus, the titles, the sample text that's as tall in both
 // fonts, waterfall sizes typed like print page ranges, and settings kept for the
-// session. write_ui_assets() copies this file and hinting-diff-ui.css next to a
+// session. write_ui_assets() copies this file and klim-font-diff-ui.css next to a
 // page. See the README's "Reusing the page's design".
 //
-// Everything is on `window.HintingDiffUI`. It's part of hinting-diff's API: a
-// change that breaks pages that use it is a breaking change.
+// Everything is on `window.KlimFontDiffUI`. It's part of klim-font-diff's API: a
+// change that breaks pages that use it is a breaking change. It's also on
+// `window.HintingDiffUI`, its name before the package was renamed from
+// hinting-diff, for pages that still use that.
 //
 // ES5 only, without newer DOM methods (e.g. `replaceChildren()` or `append()`), as
 // pages have to work in old browsers too, e.g. Internet Explorer 11, Chrome 49 and
@@ -177,7 +179,7 @@
   };
 
   // A menu's row: its label on the left, and its field on the right, for a table
-  // with the "nav-table" class in a "nav-item" (see hinting-diff-ui.css). `title`
+  // with the "nav-table" class in a "nav-item" (see klim-font-diff-ui.css). `title`
   // is shown when the mouse is over the row.
   ui.menuRow = function (label, field, title) {
     var row = document.createElement("tr");
@@ -209,7 +211,7 @@
   };
 
   // The strip down the page's left edge, in the colour of the font that's shown
-  // (see hinting-diff-ui.css): the page's element with the "font-strip" id, or a
+  // (see klim-font-diff-ui.css): the page's element with the "font-strip" id, or a
   // new one at the start of the page
   ui.createStrip = function (font) {
     var strip = document.getElementById("font-strip");
@@ -258,7 +260,7 @@
 
   // The text in the font that's shown (`sample`), over the same text in the font
   // that isn't (`ghost`), which is hidden but takes up as much room (see
-  // hinting-diff-ui.css). Both need the "box-text" class. Returns the stack, which
+  // klim-font-diff-ui.css). Both need the "box-text" class. Returns the stack, which
   // takes `sample`'s place if it's on the page.
   ui.textStack = function (sample, ghost) {
     var stack = document.createElement("div");
@@ -294,5 +296,6 @@
     });
   };
 
+  window.KlimFontDiffUI = ui;
   window.HintingDiffUI = ui;
 })();

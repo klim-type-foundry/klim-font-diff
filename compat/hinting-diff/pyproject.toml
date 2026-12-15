@@ -1,0 +1,28 @@
+# The last release of hinting-diff, which was renamed to klim-font-diff. It only
+# installs klim-font-diff, and its `hinting_diff` module imports `klim_font_diff`,
+# so projects that haven't moved to klim-font-diff yet keep working. It's published
+# by hand, once: see README.md
+[build-system]
+requires = ["setuptools>=77.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "hinting-diff"
+version = "0.6.0"
+description = "Renamed to klim-font-diff"
+authors = [{ name = "Klim Type Foundry" }]
+readme = "README.md"
+license = "Apache-2.0"
+requires-python = ">=3.11"
+classifiers = ["Development Status :: 7 - Inactive"]
+# The `hinting-diff` command comes from klim-font-diff
+dependencies = ["klim-font-diff>=0.6.0,<1"]
+
+[project.optional-dependencies]
+screenshot = ["klim-font-diff[screenshot]>=0.6.0,<1"]
+
+[project.urls]
+Source = "https://github.com/klim-type-foundry/klim-font-diff"
+
+[tool.setuptools.packages.find]
+where = ["src"]

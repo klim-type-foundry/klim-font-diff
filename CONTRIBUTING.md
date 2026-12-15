@@ -1,14 +1,14 @@
 # Contributing
 
-Thanks for helping to improve hinting-diff! Bug reports, ideas and pull requests
+Thanks for helping to improve klim-font-diff! Bug reports, ideas and pull requests
 are all welcome.
 
 ## Reporting a bug or asking for a feature
 
-[Open an issue](https://github.com/klim-type-foundry/hinting-diff/issues/new/choose)
+[Open an issue](https://github.com/klim-type-foundry/klim-font-diff/issues/new/choose)
 and pick the form that fits. For a bug, it helps to know:
 
-- the hinting-diff version (`hinting-diff --version`)
+- the klim-font-diff version (`klim-font-diff --version`)
 - your operating system, and the browser and operating system you opened the
   page on
 - the command you ran, or the Python code you used
@@ -53,14 +53,14 @@ request.
 - **Documentation:** if you change the command's options or the Python API,
   update the [README](README.md) too.
 - **Browsers:** if you change the page (`page.html`, or its UI in
-  `hinting-diff-ui.css` and `hinting-diff-ui.js`), check it in a browser on
+  `klim-font-diff-ui.css` and `klim-font-diff-ui.js`), check it in a browser on
   Windows, as that's the only platform where browsers apply TrueType hinting. The
   page has to work in old browsers too, back to Internet Explorer 11, Chrome 49
   and Firefox 52, so its scripts are ES5 only, without newer DOM methods like
   `append()` or `replaceChildren()`, and newer CSS only refines a layout that
   works without it (e.g. in `@supports`). A test checks the scripts for the usual
   newer syntax and methods.
-- **UI:** the UI's classes and `window.HintingDiffUI` functions are part of the
+- **UI:** the UI's classes and `window.KlimFontDiffUI` functions are part of the
   API, as other pages use them (see the README's "Reusing the page's design").
 
 ### Pull requests
@@ -75,7 +75,7 @@ request.
 
 To release a new version, change the version in `VERSION` and merge it into
 `main`. The release workflow runs the checks, builds the package, publishes it
-to [PyPI](https://pypi.org/project/hinting-diff/), and then creates a GitHub
+to [PyPI](https://pypi.org/project/klim-font-diff/), and then creates a GitHub
 release tagged with the version (e.g. `v0.1.0`), with the package's files
 attached.
 

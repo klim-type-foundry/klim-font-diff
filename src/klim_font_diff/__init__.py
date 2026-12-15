@@ -1,8 +1,8 @@
 from importlib.metadata import PackageNotFoundError, version
 
-from hinting_diff.git import save_fonts_at_commit
-from hinting_diff.matching import FontMatch, find_fonts, match_fonts
-from hinting_diff.page import (
+from klim_font_diff.git import save_fonts_at_commit
+from klim_font_diff.matching import FontMatch, find_fonts, match_fonts
+from klim_font_diff.page import (
     GLYPH_CODEPOINT_START,
     UI_CSS_FILENAME,
     UI_JS_FILENAME,
@@ -15,7 +15,7 @@ from hinting_diff.page import (
     write_index_page,
     write_ui_assets,
 )
-from hinting_diff.screenshot import (
+from klim_font_diff.screenshot import (
     Screenshot,
     open_browser,
     take_screenshots,
@@ -24,7 +24,7 @@ from hinting_diff.screenshot import (
 
 try:
     # The version is set by the VERSION file, see pyproject.toml
-    __version__ = version("hinting-diff")
+    __version__ = version("klim-font-diff")
 except PackageNotFoundError:  # pragma: no cover
     __version__ = "unknown"
 finally:

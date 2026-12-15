@@ -1,6 +1,6 @@
 import pytest
 
-from hinting_diff import FontMatch, find_fonts, match_fonts
+from klim_font_diff import FontMatch, find_fonts, match_fonts
 
 
 def test_find_fonts(font_factory, tmp_path):

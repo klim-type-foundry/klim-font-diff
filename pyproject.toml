@@ -3,18 +3,18 @@ requires = ["setuptools>=77.0"]
 build-backend = "setuptools.build_meta"
 
 [project]
-name = "hinting-diff"
+name = "klim-font-diff"
 # The version is in the VERSION file (see [tool.setuptools.dynamic]), so uv.lock
 # doesn't include it and doesn't need updating when it changes. Pushing a VERSION
 # change to `main` publishes the package to PyPI and creates a GitHub release (see
 # .github/workflows/release.yml)
 dynamic = ["version"]
-description = "Compare the TrueType hinting of two versions of a font in a browser"
+description = "Compare two versions of fonts in a browser, such as their TrueType hinting"
 authors = [{ name = "Klim Type Foundry" }]
 readme = "README.md"
 # The page includes Adobe NotDef and Adobe Blank, under the SIL Open Font License
 license = "Apache-2.0 AND OFL-1.1"
-license-files = ["LICENSE.txt", "src/hinting_diff/fonts/*-LICENSE.*"]
+license-files = ["LICENSE.txt", "src/klim_font_diff/fonts/*-LICENSE.*"]
 requires-python = ">=3.11"
 keywords = ["fonts", "truetype", "hinting", "diff"]
 classifiers = [
@@ -40,12 +40,14 @@ dependencies = ["fonttools>=4.40,<5"]
 screenshot = ["playwright>=1.40,<2", "pillow>=10.3,<14"]
 
 [project.urls]
-Source = "https://github.com/klim-type-foundry/hinting-diff"
-Issues = "https://github.com/klim-type-foundry/hinting-diff/issues"
-Changelog = "https://github.com/klim-type-foundry/hinting-diff/releases"
+Source = "https://github.com/klim-type-foundry/klim-font-diff"
+Issues = "https://github.com/klim-type-foundry/klim-font-diff/issues"
+Changelog = "https://github.com/klim-type-foundry/klim-font-diff/releases"
 
 [project.scripts]
-hinting-diff = "hinting_diff.cli:main"
+klim-font-diff = "klim_font_diff.cli:main"
+# The old name, for the hinting pages, until projects move to `klim-font-diff hinting`
+hinting-diff = "klim_font_diff.cli:hinting_diff_main"
 
 # Development tools, not installed by projects that use this package. `uv sync`
 # installs the `dev` group by default
@@ -68,11 +70,11 @@ version = { file = "VERSION" }
 where = ["src"]
 
 [tool.setuptools.package-data]
-hinting_diff = [
+klim_font_diff = [
     "py.typed",
     "page.html",
-    "hinting-diff-ui.css",
-    "hinting-diff-ui.js",
+    "klim-font-diff-ui.css",
+    "klim-font-diff-ui.js",
     "fonts/*",
 ]
 
@@ -91,7 +93,7 @@ include = ["src/**/*.py", "tests/**/*.py"]
 extend-select = ["I", "B"] # Enable isort and flake8-bugbear
 
 [tool.ruff.lint.isort]
-known-first-party = ["hinting_diff"]
+known-first-party = ["klim_font_diff"]
 
 [tool.pytest.ini_options]
 addopts = ["--cov", "--cov-report=term-missing"]
@@ -99,7 +101,7 @@ testpaths = ["tests"]
 
 [tool.coverage.run]
 branch = true
-source = ["hinting_diff"]
+source = ["klim_font_diff"]
 
 [tool.coverage.report]
 exclude_also = ["if __name__ == .__main__.:"]

@@ -1,10 +1,10 @@
 # A reusable workflow that takes screenshots of fonts' hinting on Windows, with
-# `hinting-diff --screenshot`, for other repositories to call, e.g. on a pull
+# `klim-font-diff hinting --screenshot`, for other repositories to call, e.g. on a pull
 # request:
 #
 #   jobs:
 #     hinting:
-#       uses: klim-type-foundry/hinting-diff/.github/workflows/screenshots.yml@v0.5.0
+#       uses: klim-type-foundry/klim-font-diff/.github/workflows/screenshots.yml@v0.6.0
 #       with:
 #         fonts: fonts/ttf
 #
@@ -70,13 +70,13 @@ on:
         default: 0
       package:
         description: >-
-          The hinting-diff package to install, as a pip requirement (default: the
+          The klim-font-diff package to install, as a pip requirement (default: the
           release this workflow is from)
         required: false
         type: string
         # The release this workflow is from: tests/test_workflow.py checks that it
         # matches VERSION
-        default: 'hinting-diff[screenshot]==0.5.0'
+        default: 'klim-font-diff[screenshot]==0.6.0'
     outputs:
       artifact-url:
         description: The URL of the artifact with the pages and screenshots
@@ -110,9 +110,9 @@ jobs:
         with:
           python-version: '3.12'
           activate-environment: true
-          venv-path: ${{ runner.temp }}/hinting-diff-venv
+          venv-path: ${{ runner.temp }}/klim-font-diff-venv
       # Edge is installed on Windows runners, so Playwright doesn't need a browser
-      - name: Install hinting-diff
+      - name: Install klim-font-diff
         env:
           PACKAGE: ${{ inputs.package }}
         run: |
@@ -131,14 +131,14 @@ jobs:
           read -ra fonts_before <<< "$FONTS_BEFORE"
           read -ra ppems <<< "$PPEM"
           options=(
-            -o "$RUNNER_TEMP/hinting-diff" --screenshot
+            -o "$RUNNER_TEMP/klim-font-diff" --screenshot
             --screenshot-sizes "$SIZES" --screenshot-ppem "${ppems[@]}"
             --screenshot-text "$TEXT"
           )
           if [ "${#fonts_before[@]}" -gt 0 ]; then
-            hinting-diff -fb "${fonts_before[@]}" -fa "${fonts[@]}" "${options[@]}"
+            klim-font-diff hinting -fb "${fonts_before[@]}" -fa "${fonts[@]}" "${options[@]}"
           elif [ -n "$COMMIT" ]; then
-            hinting-diff "${fonts[@]}" --commit "$COMMIT" "${options[@]}"
+            klim-font-diff hinting "${fonts[@]}" --commit "$COMMIT" "${options[@]}"
           else
             echo "::error::Give fonts-before or commit, outside of a pull request"
             exit 1
@@ -151,7 +151,7 @@ jobs:
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ${{ inputs.artifact-name }}
-          path: ${{ runner.temp }}/hinting-diff/
+          path: ${{ runner.temp }}/klim-font-diff/
           if-no-files-found: ignore
           retention-days: ${{ inputs.retention-days }}
 
@@ -166,7 +166,7 @@ jobs:
           import os
           from pathlib import Path
 
-          list_path = Path(os.environ["RUNNER_TEMP"], "hinting-diff", "screenshots", "screenshots.json")
+          list_path = Path(os.environ["RUNNER_TEMP"], "klim-font-diff", "screenshots", "screenshots.json")
           screenshots = json.loads(list_path.read_text()) if list_path.exists() else []
           changed = [s for s in screenshots if s["changed"]]
           lines = [
