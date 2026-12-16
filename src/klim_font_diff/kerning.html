@@ -1,0 +1,340 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Kerning: {{title}}</title>
+<!-- klim-font-diff's UI: the menus, titles and strip (see write_ui_assets()) -->
+<link rel="stylesheet" href="{{ui_css}}">
+<style>
+/* Like the hinting page, the page works in old browsers too, e.g. Internet
+   Explorer 11, Chrome 49 and Firefox 52 */
+@font-face { font-family: "kerning-old"; src: url("{{before_font}}"); }
+@font-face { font-family: "kerning-new"; src: url("{{after_font}}"); }
+/* Glyphs that aren't in a font are shown as a .notdef (see the hinting page) */
+@font-face { font-family: "Adobe NotDef"; src: url("{{notdef_font}}"); }
+body { margin-left: 18px; }
+#filter { border: 1px solid white; }
+.summary, .box p { font-size: 9pt; }
+#content table.pairs { border-collapse: collapse; font-size: 9pt;
+  margin-right: 220px; }
+#content .pairs th, #content .pairs td { border-bottom: 1px solid #ddd;
+  padding: 4px 12px 4px 0; text-align: left; vertical-align: baseline; }
+.value { font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* The pairs are kerned, but nothing else changes them */
+.sample { font-kerning: normal; font-feature-settings: "liga" 0, "clig" 0,
+  "calt" 0; font-synthesis: none; line-height: 1.2; white-space: pre; }
+.font-old { font-family: "kerning-old", "Adobe NotDef"; }
+.font-new { font-family: "kerning-new", "Adobe NotDef"; }
+.more { font-size: 9pt; }
+</style>
+</head>
+<body>
+<div id="font-strip" aria-hidden="true"></div>
+<div id="nav">
+<div class="nav-item" id="font-toggle">old</div>
+<div class="nav-item" id="instance-item" hidden>
+<table class="nav-table"><tr>
+<td><label for="instance">Instance</label></td>
+<td><select id="instance"></select></td>
+</tr></table>
+</div>
+<div class="nav-item">
+Font Sizes (pt)
+<table class="nav-table">
+<tr title="The size of the pairs' samples">
+<td><label for="size">Default</label></td>
+<td><select id="size"></select></td>
+</tr>
+</table>
+</div>
+<div class="nav-item">
+<table class="nav-table"><tr>
+<td><label for="filter">Pairs</label></td>
+<td><input type="text" id="filter" placeholder="Filter by glyph name"></td>
+</tr></table>
+</div>
+</div>
+<div id="content">
+<h2><b>Kerning</b></h2>
+<p class="summary" id="summary"></p>
+<p class="warning" id="uncompared" hidden></p>
+<div id="sections"></div>
+</div>
+<script src="{{ui_js}}"></script>
+<script>
+// ES5 only, like the hinting page (see tests/test_page.py)
+var DATA = {{kerning_json}};
+var ui = window.KlimFontDiffUI;
+var setHidden = ui.setHidden;
+var fontToggle = document.getElementById("font-toggle");
+var instanceSelect = document.getElementById("instance");
+var sizeSelect = document.getElementById("size");
+var filterInput = document.getElementById("filter");
+var sectionsDiv = document.getElementById("sections");
+var SIZES = [8, 9, 10, 11, 12, 13, 14, 16, 18, 20, 21, 24, 28, 32, 36, 42, 48, 56,
+  64, 72, 96];
+var DEFAULT_SIZE = 36;
+// Rows shown at first in each part, as long tables are slow to show
+var ROWS = 500;
+// Kept for the browser tab's session, like the hinting page's settings
+var SETTINGS_KEY = "klim-font-diff-kerning";
+// The value's fields, as in a GPOS ValueRecord: the first glyph's, then the
+// second glyph's
+var FIELDS = ["x placement", "y placement", "x advance", "y advance"];
+var font = "old";
+var fontStrip = ui.createStrip(font);
+// Parts with all their rows shown, by their title
+var expanded = {};
+
+function escapeHtml(text) {
+  return String(text)
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+// Like String.fromCodePoint(), for codepoints above U+FFFF too
+function codepointString(codepoint) {
+  if (codepoint <= 0xffff) return String.fromCharCode(codepoint);
+  var offset = codepoint - 0x10000;
+  return String.fromCharCode(0xd800 + (offset >> 10), 0xdc00 + (offset & 0x3ff));
+}
+
+// A value: the first glyph's x advance, e.g. "-50", or each field that isn't 0,
+// e.g. "x advance -50, second y placement 10", or "–" if the pair isn't kerned
+function formatValue(value) {
+  if (value === null) return "–";
+  if (typeof value === "number") return String(value);
+  var parts = [];
+  for (var i = 0; i < value.length; i++) {
+    if (value[i]) {
+      parts.push((i >= 4 ? "second " : "") + FIELDS[i % 4] + " " + value[i]);
+    }
+  }
+  return parts.join(", ");
+}
+
+function sameValue(a, b) {
+  return formatValue(a) === formatValue(b);
+}
+
+function locationIndex() {
+  return Number(instanceSelect.value) || 0;
+}
+
+function variationSettings() {
+  var coords = DATA.locations[locationIndex()].coords;
+  var settings = [];
+  for (var tag in coords) {
+    if (Object.prototype.hasOwnProperty.call(coords, tag)) {
+      settings.push('"' + tag + '" ' + coords[tag]);
+    }
+  }
+  return settings.length ? settings.join(", ") : "normal";
+}
+
+// The pair between two glyphs that aren't kerned with it, in the font that's
+// shown. A glyph that isn't in that font is shown as a .notdef.
+function sampleText(pair) {
+  var left = DATA.glyphs[pair.l];
+  var right = DATA.glyphs[pair.r];
+  function glyph(g) {
+    return codepointString(g[font] === null ? DATA.missingCodepoint : g[font]);
+  }
+  function context(g) {
+    var codepoint = DATA.contexts[font][g.context];
+    return codepoint === null ? "" : codepointString(codepoint);
+  }
+  return context(left) + glyph(left) + glyph(right) + context(right);
+}
+
+function matches(pair, filter) {
+  return (
+    !filter ||
+    pair.l.toLowerCase().indexOf(filter) >= 0 ||
+    pair.r.toLowerCase().indexOf(filter) >= 0
+  );
+}
+
+// The pairs that changed at the location that's shown, in their parts
+function changedPairs() {
+  var index = locationIndex();
+  var filter = filterInput.value.trim().toLowerCase();
+  var parts = { added: [], removed: [], modified: [] };
+  for (var i = 0; i < DATA.pairs.length; i++) {
+    var pair = DATA.pairs[i];
+    var oldValue = pair.o[index];
+    var newValue = pair.n[index];
+    if (sameValue(oldValue, newValue) || !matches(pair, filter)) continue;
+    if (oldValue === null) parts.added.push(pair);
+    else if (newValue === null) parts.removed.push(pair);
+    else parts.modified.push(pair);
+  }
+  return parts;
+}
+
+function partHtml(title, pairs) {
+  var html = '<div class="box"><div class="box-title">' + escapeHtml(title) +
+    " (" + pairs.length + ")</div>";
+  if (!pairs.length) return html + "<p>None</p></div>";
+  var index = locationIndex();
+  var size = Number(sizeSelect.value);
+  var style = "font-size: " + size + "pt; font-variation-settings: " +
+    escapeHtml(variationSettings());
+  var shown = expanded[title] ? pairs.length : Math.min(pairs.length, ROWS);
+  var rows = [];
+  for (var i = 0; i < shown; i++) {
+    var pair = pairs[i];
+    rows.push(
+      "<tr><td>" + escapeHtml(pair.l) + "</td><td>" + escapeHtml(pair.r) +
+        '</td><td class="value">' + escapeHtml(formatValue(pair.o[index])) +
+        '</td><td class="value">' + escapeHtml(formatValue(pair.n[index])) +
+        '</td><td><span class="sample font-' + font + '" style="' + style + '">' +
+        escapeHtml(sampleText(pair)) + "</span></td></tr>"
+    );
+  }
+  html += '<table class="pairs"><thead><tr><th>Left</th><th>Right</th>' +
+    "<th>Old</th><th>New</th><th>Sample</th></tr></thead><tbody>" +
+    rows.join("") + "</tbody></table>";
+  if (shown < pairs.length) {
+    html += '<p class="more"><button type="button" data-part="' +
+      escapeHtml(title) + '">Show all ' + pairs.length + " pairs</button></p>";
+  }
+  return html + "</div>";
+}
+
+function renamesHtml() {
+  if (!DATA.renames.length) return "";
+  var rows = [];
+  for (var i = 0; i < DATA.renames.length; i++) {
+    rows.push(
+      "<tr><td>" + escapeHtml(DATA.renames[i][0]) + "</td><td>" +
+        escapeHtml(DATA.renames[i][1]) + "</td></tr>"
+    );
+  }
+  return '<div class="box"><div class="box-title">Renamed glyphs (' +
+    DATA.renames.length + ")</div><p>Their kerning is compared under their new " +
+    'names.</p><table class="pairs"><thead><tr><th>Old name</th>' +
+    "<th>New name</th></tr></thead><tbody>" + rows.join("") +
+    "</tbody></table></div>";
+}
+
+function render() {
+  var parts = changedPairs();
+  var location = DATA.locations[locationIndex()];
+  var summary = ui.fontTitle(DATA.names[font], DATA.variable ? location.name : null) +
+    ": " + parts.added.length + " added, " + parts.removed.length + " removed, " +
+    parts.modified.length + " modified";
+  if (DATA.renames.length) summary += ", " + DATA.renames.length + " renamed glyphs";
+  document.getElementById("summary").textContent = summary;
+  sectionsDiv.innerHTML =
+    partHtml("Added pairs", parts.added) +
+    partHtml("Removed pairs", parts.removed) +
+    partHtml("Modified pairs", parts.modified) +
+    renamesHtml();
+  fontToggle.textContent = font;
+  ui.setStrip(fontStrip, font);
+  saveSettings();
+}
+
+function saveSettings() {
+  ui.saveSettings(SETTINGS_KEY, {
+    font: font,
+    size: Number(sizeSelect.value),
+    location: DATA.locations[locationIndex()].name,
+    filter: filterInput.value
+  });
+}
+
+function indexWhere(items, test) {
+  for (var i = 0; i < items.length; i++) {
+    if (test(items[i])) return i;
+  }
+  return -1;
+}
+
+function selectLocation(name) {
+  var index = indexWhere(DATA.locations, function (location) {
+    return location.name === name;
+  });
+  if (index >= 0) instanceSelect.value = String(index);
+  return index >= 0;
+}
+
+function hashParam(name) {
+  var params = window.location.hash.replace(/^#/, "").split("&");
+  for (var i = 0; i < params.length; i++) {
+    var parts = params[i].split("=");
+    if (decodeURIComponent(parts[0]) === name) {
+      return decodeURIComponent(parts.slice(1).join("=").replace(/\+/g, " "));
+    }
+  }
+  return null;
+}
+
+SIZES.forEach(function (size) {
+  var option = document.createElement("option");
+  option.value = option.textContent = String(size);
+  sizeSelect.appendChild(option);
+});
+DATA.locations.forEach(function (location, index) {
+  var option = document.createElement("option");
+  option.value = String(index);
+  option.textContent = location.name;
+  instanceSelect.appendChild(option);
+});
+
+var settings = ui.loadSettings(SETTINGS_KEY) || {};
+sizeSelect.value = String(
+  SIZES.indexOf(settings.size) >= 0 ? settings.size : DEFAULT_SIZE
+);
+if (settings.font === "old" || settings.font === "new") font = settings.font;
+if (typeof settings.location === "string") selectLocation(settings.location);
+if (typeof settings.filter === "string") filterInput.value = settings.filter;
+
+// The settings in the URL's fragment win over the ones kept for the session:
+// "style", a variable font's instance by its name, which hides the Instance menu
+// (e.g. in a report's frame), "font", "old" or "new", and "filter"
+function applyUrlSettings() {
+  var fromUrl = selectLocation(hashParam("style"));
+  setHidden(
+    document.getElementById("instance-item"),
+    !DATA.variable || fromUrl
+  );
+  var fontParam = hashParam("font");
+  if (fontParam === "old" || fontParam === "new") font = fontParam;
+  var filter = hashParam("filter");
+  if (filter !== null) filterInput.value = filter;
+}
+applyUrlSettings();
+
+// The kerning that isn't compared, e.g. contextual kerning, so that a page
+// without changes doesn't look like the fonts' kerning is the same
+if (DATA.uncompared.length) {
+  var uncompared = document.getElementById("uncompared");
+  uncompared.textContent = "Not compared: " + DATA.uncompared.join("; ") + ".";
+  setHidden(uncompared, false);
+}
+
+fontToggle.addEventListener("click", function () {
+  font = ui.otherFont(font);
+  render();
+});
+instanceSelect.addEventListener("change", render);
+sizeSelect.addEventListener("change", render);
+filterInput.addEventListener("input", render);
+sectionsDiv.addEventListener("click", function (event) {
+  var part = event.target && event.target.getAttribute("data-part");
+  if (!part) return;
+  expanded[part] = true;
+  render();
+});
+window.addEventListener("hashchange", function () {
+  applyUrlSettings();
+  render();
+});
+render();
+</script>
+</body>
+</html>

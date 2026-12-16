@@ -283,10 +283,10 @@ UI_JS_FILENAME = "klim-font-diff-ui.js"
 def write_ui_assets(output_path: Path) -> list[Path]:
     """
     Copies klim-font-diff's UI into `output_path`: its stylesheet (`UI_CSS_FILENAME`)
-    and script (`UI_JS_FILENAME`), which the hinting page uses, and other pages can
-    use to look and work like it, e.g. the other pages of a diff report. The script
-    puts its functions on `window.KlimFontDiffUI` (see the README's "Reusing the
-    page's design"). Returns the files' paths.
+    and script (`UI_JS_FILENAME`), which the hinting and kerning pages use, and
+    other pages can use to look and work like them, e.g. the other pages of a diff
+    report. The script puts its functions on `window.KlimFontDiffUI` (see "Reusing
+    the page's design" in docs/python-api.md). Returns the files' paths.
     """
     output_path.mkdir(parents=True, exist_ok=True)
     paths: list[Path] = []
@@ -417,7 +417,7 @@ _INDEX_TEMPLATE = """<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Hinting</title>
+<title>{title}</title>
 <style>
 /* The look of the hinting pages (see page.html) */
 html {{ font-family: sans-serif; }}
@@ -432,43 +432,76 @@ a {{ color: black; }}
 </style>
 </head>
 <body>
-<h2><b>Hinting</b></h2>
-<p class="warning">Browsers only apply TrueType hinting on Windows, so open these
-pages on Windows to inspect it. Open them in the same tab to keep the same settings
-on each page.</p>
-<div class="box-title">{count}</div>
+<h2><b>{title}</b></h2>
+{warning}<div class="box-title">{count}</div>
 <ul>
 {links}
 </ul>
 </body>
 </html>
 """
+_HINTING_WARNING = """<p class="warning">Browsers only apply TrueType hinting on Windows, so open the
+hinting pages on Windows to inspect it. Open them in the same tab to keep the same
+settings on each page.</p>
+"""
+# The pages' types, by the end of their names, in the order they're linked
+_PAGE_TYPES = {"-hinting": "Hinting", "-kerning": "Kerning"}
+
+
+def _page_link(page_path: Path, output_path: Path, text: str) -> str:
+    href = urllib.parse.quote(Path(os.path.relpath(page_path, output_path)).as_posix())
+    return f'<a href="{html.escape(href)}">{html.escape(text)}</a>'
 
 
 def write_index_page(
     page_paths: list[Path], output_path: Path, page_name: str = "index.html"
 ) -> Path:
     """
-    Writes a page that links to hinting pages, e.g. one for each font of a family,
-    in `output_path`, named `page_name`. Returns the page's path.
+    Writes a page that links to the hinting and kerning pages of fonts, e.g. of
+    each font of a family, in `output_path`, named `page_name`. A font's pages are
+    found by their names, e.g. "Family-Bold-hinting.html" and
+    "Family-Bold-kerning.html". Returns the page's path.
     """
     output_path.mkdir(parents=True, exist_ok=True)
     index_path = output_path.joinpath(page_name)
-    links = "\n".join(
-        '<li><a href="{href}">{name}</a></li>'.format(
-            href=html.escape(
-                urllib.parse.quote(
-                    Path(os.path.relpath(page_path, output_path)).as_posix()
-                )
-            ),
-            name=html.escape(page_path.stem.removesuffix("-hinting")),
-        )
-        for page_path in page_paths
-    )
+    # Each font's pages, by its name, and their types, in the pages' order
+    fonts: dict[str, dict[str, Path]] = {}
+    for page_path in page_paths:
+        stem, page_type = page_path.stem, ""
+        for suffix, name in _PAGE_TYPES.items():
+            if stem.endswith(suffix):
+                stem, page_type = stem.removesuffix(suffix), name
+                break
+        fonts.setdefault(stem, {})[page_type] = page_path
+    types = [
+        name for name in _PAGE_TYPES.values() if any(name in p for p in fonts.values())
+    ]
+    if any("" in pages for pages in fonts.values()):
+        types.append("")
+    if len(types) == 1:
+        # One page for each font, linked by the font's name
+        links = [
+            f"<li>{_page_link(pages[types[0]], output_path, stem)}</li>"
+            for stem, pages in fonts.items()
+        ]
+    else:
+        links = [
+            f"<li>{html.escape(stem)}: "
+            + ", ".join(
+                _page_link(pages[name], output_path, name or "Page")
+                for name in types
+                if name in pages
+            )
+            + "</li>"
+            for stem, pages in fonts.items()
+        ]
+    title = " and ".join(name for name in types if name) or "Pages"
     index_path.write_text(
         _INDEX_TEMPLATE.format(
-            count=f"{len(page_paths)} font{'' if len(page_paths) == 1 else 's'}",
-            links=links,
+            title=html.escape(title[:1] + title[1:].lower()),
+            warning=_HINTING_WARNING if "Hinting" in types else "",
+            count=f"{len(fonts)} font{'' if len(fonts) == 1 else 's'}",
+            links="\n".join(links),
         ),
         encoding="utf-8",
     )

@@ -220,12 +220,28 @@ def test_main_no_arguments(capsys):
 
 @pytest.mark.parametrize("command", [[], ["all"]])
 def test_main_all(font_path, tmp_path, capsys, command):
-    # Without a command, `all` runs every comparison: for now, the hinting
+    # Without a command, `all` runs every comparison: the hinting and the kerning,
+    # with an index page
     output_path = tmp_path.joinpath("out")
     assert main([*command, "-o", str(output_path), str(font_path), str(font_path)]) == 0
-    assert capsys.readouterr().out == (
-        f"{output_path.joinpath('Test-Regular-hinting.html')}\n"
+    assert capsys.readouterr().out.splitlines() == [
+        str(output_path.joinpath("Test-Regular-hinting.html")),
+        str(output_path.joinpath("Test-Regular-kerning.html")),
+        str(output_path.joinpath("index.html")),
+    ]
+
+
+def test_main_kerning(font_path, tmp_path, capsys):
+    output_path = tmp_path.joinpath("out")
+    assert (
+        main(["kerning", "-o", str(output_path), str(font_path), str(font_path)]) == 0
     )
+    assert capsys.readouterr().out == (
+        f"{output_path.joinpath('Test-Regular-kerning.html')}\n"
+    )
+    # The screenshots are of the hinting pages
+    with pytest.raises(SystemExit):
+        main(["kerning", "--screenshot", str(font_path), str(font_path)])
 
 
 def test_main_all_error(font_path, capsys):

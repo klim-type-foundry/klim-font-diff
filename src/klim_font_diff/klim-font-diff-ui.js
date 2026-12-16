@@ -3,7 +3,7 @@
 // which font is on, the menus, the titles, the sample text that's as tall in both
 // fonts, waterfall sizes typed like print page ranges, and settings kept for the
 // session. write_ui_assets() copies this file and klim-font-diff-ui.css next to a
-// page. See the README's "Reusing the page's design".
+// page. See "Reusing the page's design" in docs/python-api.md.
 //
 // Everything is on `window.KlimFontDiffUI`. It's part of klim-font-diff's API: a
 // change that breaks pages that use it is a breaking change. It's also on

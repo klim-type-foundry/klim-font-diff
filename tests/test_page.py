@@ -17,6 +17,7 @@ from klim_font_diff import (
     match_glyphs,
     write_hinting_page,
     write_index_page,
+    write_kerning_page,
     write_ui_assets,
 )
 from tests.conftest import GLYPH_ORDER
@@ -435,10 +436,11 @@ UNSUPPORTED_SCRIPT = {
 }
 
 
-@pytest.mark.parametrize("script_name", ["page", "ui"])
+@pytest.mark.parametrize("script_name", ["page", "kerning", "ui"])
 def test_page_script_works_in_old_browsers(font_path, tmp_path, script_name):
-    page = write_hinting_page(font_path, font_path, tmp_path).read_text()
-    if script_name == "page":
+    write_page = write_kerning_page if script_name == "kerning" else write_hinting_page
+    page = write_page(font_path, font_path, tmp_path).read_text()
+    if script_name != "ui":
         script = re.search(r"<script>(.*)</script>", page, re.DOTALL)
         assert script is not None
         code = script[1]
@@ -484,13 +486,13 @@ def test_write_hinting_page_ui_assets(font_path, tmp_path):
 
 
 def test_ui_script_api_documented():
-    # The functions on window.KlimFontDiffUI, which the README lists
+    # The functions on window.KlimFontDiffUI, which the Python API docs list
     script = resources.files("klim_font_diff").joinpath(UI_JS_FILENAME).read_text()
     names = re.findall(r"^  ui\.(\w+) = ", script, flags=re.MULTILINE)
     assert "parseSizes" in names
-    readme = Path(__file__).parent.parent.joinpath("README.md").read_text()
+    docs = Path(__file__).parent.parent.joinpath("docs", "python-api.md").read_text()
     for name in names:
-        assert f"`{name}" in readme, name
+        assert f"`{name}" in docs, name
 
 
 def test_write_index_page(font_factory, tmp_path):
@@ -519,6 +521,29 @@ def test_write_index_page(font_factory, tmp_path):
     assert '<a href="../other/Test-Other-hinting.html">' in index
     one_path = write_index_page(page_paths[:1], output_path, "one.html")
     assert '<div class="box-title">1 font</div>' in one_path.read_text()
+    assert "<title>Hinting</title>" in index
+    assert "only apply TrueType hinting on Windows" in index
+
+
+def test_write_index_page_kinds(font_path, tmp_path):
+    # Each font's hinting and kerning pages
+    page_paths = [
+        write_hinting_page(font_path, font_path, tmp_path),
+        write_kerning_page(font_path, font_path, tmp_path),
+    ]
+    index = write_index_page(page_paths, tmp_path).read_text()
+    assert "<title>Hinting and kerning</title>" in index
+    assert '<div class="box-title">1 font</div>' in index
+    assert (
+        '<li>Test-Regular: <a href="Test-Regular-hinting.html">Hinting</a>, '
+        '<a href="Test-Regular-kerning.html">Kerning</a></li>'
+    ) in index
+    kerning_index = write_index_page(page_paths[1:], tmp_path, "k.html").read_text()
+    assert "<title>Kerning</title>" in kerning_index
+    assert "TrueType hinting" not in kerning_index
+    assert '<li><a href="Test-Regular-kerning.html">Test-Regular</a></li>' in (
+        kerning_index
+    )
 
 
 def test_page_text_controls(font_path, tmp_path):
@@ -534,7 +559,7 @@ def test_page_text_controls(font_path, tmp_path):
 
 def test_page_url_settings(font_path, tmp_path):
     page = write_hinting_page(font_path, font_path, tmp_path).read_text()
-    # The settings that can be given in the URL, which the README lists
+    # The settings that can be given in the URL, which the hinting docs list
     params = re.findall(r'hashParam\("(\w+)"\)', page)
     assert params == [
         "style",
@@ -550,9 +575,9 @@ def test_page_url_settings(font_path, tmp_path):
         "filter",
         "capture",
     ]
-    readme = Path(__file__).parent.parent.joinpath("README.md").read_text()
+    docs = Path(__file__).parent.parent.joinpath("docs", "hinting.md").read_text()
     for param in params:
-        assert f"`{param}`" in readme
+        assert f"`{param}`" in docs
     # Each part of the page can be screenshotted on its own, once the fonts load
     for box_id in ("text-box", "waterfall", "glyphs-box"):
         assert f'<div class="box" id="{box_id}"' in page

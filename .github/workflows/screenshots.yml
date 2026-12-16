@@ -4,14 +4,14 @@
 #
 #   jobs:
 #     hinting:
-#       uses: klim-type-foundry/klim-font-diff/.github/workflows/screenshots.yml@v0.6.0
+#       uses: klim-type-foundry/klim-font-diff/.github/workflows/screenshots.yml@v0.7.0
 #       with:
 #         fonts: fonts/ttf
 #
 # It compares the fonts with the same fonts in the pull request's base commit (or
 # in `commit`, or with the fonts in `fonts-before`), uploads the pages and
 # screenshots as an artifact, and lists the screenshots that changed in the job
-# summary. See the README's "Screenshots in GitHub Actions".
+# summary. See "Screenshots in GitHub Actions" in docs/screenshots.md.
 name: Hinting screenshots
 on:
   workflow_call:
@@ -76,7 +76,7 @@ on:
         type: string
         # The release this workflow is from: tests/test_workflow.py checks that it
         # matches VERSION
-        default: 'klim-font-diff[screenshot]==0.6.0'
+        default: 'klim-font-diff[screenshot]==0.7.0'
     outputs:
       artifact-url:
         description: The URL of the artifact with the pages and screenshots
