@@ -67,6 +67,8 @@ The main options:
   e.g. `-fb old/*.ttf -fa new/*.ttf`, matched by their file names.
 - `--commit`: compare the fonts in a git repository with the same fonts in a
   commit, e.g. `klim-font-diff fonts/ttf/ --commit HEAD~1`.
+- `--release`: compare the fonts with the same fonts in a GitHub release, e.g.
+  `klim-font-diff fonts/ttf/ --release owner/repo@v1.2.0`.
 - `--old-names`: a file of renamed glyphs' old and new names, to match them.
 - `--summary`: also write a Markdown summary of the kerning pairs that changed,
   e.g. for a pull request.

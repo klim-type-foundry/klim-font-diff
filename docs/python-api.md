@@ -195,6 +195,47 @@ that wasn't in the commit isn't saved. It raises a `ValueError` if a path isn't 
 a git repository or the commit doesn't exist, and a `FileNotFoundError` for a path
 that doesn't exist.
 
+## Downloading fonts from a release
+
+`save_fonts_from_release(release, output_path, assets=None, token=None,
+cache_path=None)` downloads a GitHub release's assets to `output_path`, as
+`--release` does (see
+[Comparing with a release](comparing-fonts.md#comparing-with-a-release)), and
+returns the folders with TrueType fonts in them, to give to `match_fonts()` as the
+old fonts:
+
+```python
+import tempfile
+from pathlib import Path
+
+from klim_font_diff import default_cache_path, match_fonts, save_fonts_from_release
+
+with tempfile.TemporaryDirectory() as temp_folder:
+    before_paths = save_fonts_from_release(
+        "klim-type-foundry/family@v1.2.0",
+        Path(temp_folder),
+        assets=["TTF", "VF TTF"],
+        cache_path=default_cache_path(),
+    )
+    font_match = match_fonts(before_paths, [Path("fonts/ttf"), Path("fonts/VF")])
+    ...  # Write the pages before the temporary folder is deleted
+```
+
+- `release` is `"owner/repo@tag"`, `"owner/repo"` for the latest release, or a
+  `ReleaseRef`, as `parse_release()` returns it, e.g.
+  `ReleaseRef("klim-type-foundry/family", "v1.2.0")`. `parse_release()` raises a
+  `ValueError` for text that isn't a release.
+- `assets` picks the assets by their file names or labels, with wildcards (by
+  default, every zip file and TrueType font).
+- `token` is a GitHub token for a private repository. By default, it's
+  `$GH_TOKEN`, `$GITHUB_TOKEN` or the GitHub CLI's.
+- `cache_path` is the folder to keep the downloaded assets in, to use them again
+  until they're replaced in the release, e.g. `default_cache_path()`, the folder
+  the command uses. By default, they aren't kept.
+
+It raises a `ValueError` if the release isn't found, no assets match, or they
+have no TrueType fonts.
+
 ## Lower-level functions
 
 The functions the hinting page is made with can be used on their own:
