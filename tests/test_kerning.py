@@ -15,6 +15,7 @@ from klim_font_diff import (
     get_kerning,
     get_kerning_locations,
     get_uncompared_kerning,
+    kerning_summary,
     write_kerning_page,
 )
 from klim_font_diff.page import GLYPH_CODEPOINT_START
@@ -442,3 +443,72 @@ def test_write_kerning_page_uncompared(kerned_font, tmp_path):
         "the dist feature, in both fonts",
     ]
     assert '<p class="warning" id="uncompared" hidden></p>' in page_path.read_text()
+
+
+def test_kerning_summary(kerned_font):
+    before_path = kerned_font(
+        "feature kern { pos A B -50; pos A a -20; pos B A -10; pos a a -5; } kern;",
+        name="old.ttf",
+    )
+    after_path = kerned_font(
+        "feature kern { pos A <0 0 -60 0> B <5 0 0 0>; pos A a -20; pos a A -5; "
+        "pos a a -8; } kern; feature dist { pos A B -5; } dist;",
+        name="new.ttf",
+    )
+    with TTFont(before_path) as before, TTFont(after_path) as after:
+        diff = diff_kerning(before, after)
+    expected = """## Kerning
+
+| Font | Added | Removed | Modified | Renamed glyphs |
+|---|--:|--:|--:|--:|
+| Test\\|Regular | 1 | 1 | 2 | 0 |
+
+The pairs that changed:
+
+| Font | Left | Right | Old | New |
+|---|---|---|--:|--:|
+| Test\\|Regular | A | B | -50 | x advance -60, second x placement 5 |
+| Test\\|Regular | B | A | -10 | – |
+| Test\\|Regular | a | A | – | -5 |
+| Test\\|Regular | a | a | -5 | -8 |
+
+Not compared:
+
+- Test\\|Regular: the dist feature, in the new font
+"""
+    assert kerning_summary([("Test|Regular", diff)]) == expected
+    # Only the first pairs, across fonts
+    summary = kerning_summary([("Old", diff), ("New", diff)], max_pairs=5)
+    assert "The first 5 of 8 pairs that changed:" in summary
+    assert "| New | A | B |" in summary
+    assert "| New | B | A |" not in summary
+
+
+def test_kerning_summary_variable(kerned_font):
+    before_path = kerned_font(
+        "feature kern { pos A B (wght=100:-50 wght=400:-60 wght=900:-80); } kern;",
+        name="old.ttf",
+        variable=True,
+    )
+    after_path = kerned_font(
+        "feature kern { pos A B (wght=100:-50 wght=400:-60 wght=900:-90); } kern;",
+        name="new.ttf",
+        variable=True,
+    )
+    with TTFont(before_path) as before, TTFont(after_path) as after:
+        diff = diff_kerning(before, after)
+    summary = kerning_summary([("Test-VF", diff)])
+    # At the first instance where the pair changed
+    assert "| Font | Instance | Left | Right | Old | New |" in summary
+    assert "| Test-VF | Black | A | B | -80 | -90 |" in summary
+    assert "changed at any of its named instances" in summary
+
+
+def test_kerning_summary_unchanged(font_path):
+    with TTFont(font_path) as font:
+        diff = diff_kerning(font, font)
+    summary = kerning_summary([("Test-Regular", diff)])
+    assert "| Test-Regular | 0 | 0 | 0 | 0 |" in summary
+    assert "No kerning pairs changed." in summary
+    assert "Not compared" not in summary
+    assert "No fonts' kerning was compared." in kerning_summary([])

@@ -8,7 +8,11 @@ from pathlib import Path
 
 from klim_font_diff import __version__
 from klim_font_diff.git import save_fonts_at_commit
-from klim_font_diff.kerning import write_kerning_page
+from klim_font_diff.kerning import (
+    KerningDiff,
+    kerning_summary,
+    write_kerning_page_and_diff,
+)
 from klim_font_diff.matching import match_fonts
 from klim_font_diff.page import write_hinting_page, write_index_page
 from klim_font_diff.screenshot import (
@@ -24,13 +28,15 @@ _USAGE = """
   %(prog)s [-h] [-o OUT] [--old-names FILE] [--screenshot ...] [--version] BEFORE AFTER
   %(prog)s [-h] [-o OUT] [--old-names FILE] [--screenshot ...] [--version] -fb FONT [FONT ...] -fa FONT [FONT ...]
   %(prog)s [-h] [-o OUT] [--old-names FILE] [--screenshot ...] [--version] AFTER [AFTER ...] --commit [REF]"""
-_KERNING_USAGE = _USAGE.replace(" [--screenshot ...]", "")
+_ALL_USAGE = _USAGE.replace("[--old-names FILE]", "[--old-names FILE] [--summary FILE]")
+_KERNING_USAGE = _ALL_USAGE.replace(" [--screenshot ...]", "")
 
 # A command's pages: each page's type, e.g. "hinting", and the function that writes
-# it, with the old and the new font, the output folder and `old_names`
-_PageWriter = tuple[str, Callable[..., Path]]
+# it, with the old and the new font, the output folder and `old_names`. It returns
+# the page's path, or for a kerning page, its path and the kerning's diff
+_PageWriter = tuple[str, Callable[..., Path | tuple[Path, KerningDiff]]]
 _HINTING_PAGES: list[_PageWriter] = [("hinting", write_hinting_page)]
-_KERNING_PAGES: list[_PageWriter] = [("kerning", write_kerning_page)]
+_KERNING_PAGES: list[_PageWriter] = [("kerning", write_kerning_page_and_diff)]
 
 
 @dataclass(frozen=True)
@@ -119,11 +125,11 @@ def main(argv: list[str] | None = None) -> int:
         "all",
         # Otherwise the parent's usage is put in front of the command's name
         prog="klim-font-diff all",
-        usage=_USAGE,
+        usage=_ALL_USAGE,
         help="every comparison: the hinting and the kerning (the default)",
         description=_ALL_DESCRIPTION,
     )
-    _add_arguments(all_parser)
+    _add_arguments(all_parser, summary=True)
     hinting_parser = subparsers.add_parser(
         "hinting",
         prog="klim-font-diff hinting",
@@ -139,7 +145,7 @@ def main(argv: list[str] | None = None) -> int:
         help="compare the kerning of fonts",
         description=_KERNING_DESCRIPTION,
     )
-    _add_arguments(kerning_parser, screenshots=False)
+    _add_arguments(kerning_parser, screenshots=False, summary=True)
 
     if not argv:
         parser.print_help(sys.stderr)
@@ -174,10 +180,13 @@ def hinting_diff_main(argv: list[str] | None = None) -> int:
     return _run(parser, args, _HINTING_PAGES)
 
 
-def _add_arguments(parser: argparse.ArgumentParser, screenshots: bool = True) -> None:
+def _add_arguments(
+    parser: argparse.ArgumentParser, screenshots: bool = True, summary: bool = False
+) -> None:
     """
-    Adds a command's arguments to `parser`: the fonts, the options, and, for the
-    hinting pages, the screenshots' options if `screenshots`.
+    Adds a command's arguments to `parser`: the fonts, the options, the kerning
+    summary's option if `summary`, and, for the hinting pages, the screenshots'
+    options if `screenshots`.
     """
     parser.add_argument(
         "paths",
@@ -234,6 +243,15 @@ def _add_arguments(parser: argparse.ArgumentParser, screenshots: bool = True) ->
         "Lines starting with # are skipped. Glyphs are matched by name, and by "
         "Unicode value, too",
     )
+    if summary:
+        parser.add_argument(
+            "--summary",
+            type=Path,
+            metavar="FILE",
+            help="also write a Markdown summary of the kerning pairs that changed in "
+            "each font to FILE, e.g. for a pull request or a GitHub Actions job "
+            "summary",
+        )
     if screenshots:
         _add_screenshot_arguments(parser)
     parser.add_argument("--version", action="version", version=__version__)
@@ -327,6 +345,7 @@ def _run(
                 args.commit,
                 screenshot_options,
                 old_names,
+                getattr(args, "summary", None),
             )
     if args.paths:
         if args.fonts_before or args.fonts_after:
@@ -350,6 +369,7 @@ def _run(
         None,
         screenshot_options,
         old_names,
+        getattr(args, "summary", None),
     )
 
 
@@ -395,11 +415,13 @@ def _write_pages(
     commit: str | None = None,
     screenshot_options: _ScreenshotOptions | None = None,
     old_names: dict[str, list[str]] | None = None,
+    summary_path: Path | None = None,
 ) -> int:
     """
     Writes the pages of each old and new font with the same name, with
-    `page_writers`, and an index page if there are several, and takes screenshots
-    of the hinting pages with `screenshot_options`. Returns the command's exit code.
+    `page_writers`, and an index page if there are several, takes screenshots of
+    the hinting pages with `screenshot_options`, and writes a summary of the
+    kerning to `summary_path`. Returns the command's exit code.
     """
     try:
         font_match = match_fonts(before_paths, after_paths)
@@ -433,23 +455,38 @@ def _write_pages(
     # the other pages
     page_paths: list[Path] = []
     hinting_paths: list[Path] = []
+    kerning_diffs: list[tuple[str, KerningDiff]] = []
     ok = True
     for before_path, after_path in font_match.pairs:
         for page_type, write_page in page_writers:
             try:
-                page_path = write_page(
+                result = write_page(
                     before_path, after_path, output_path, old_names=old_names
                 )
             except Exception as error:  # noqa: BLE001
                 _error(parser, f"{after_path.name}: {page_type}: {error}")
                 ok = False
             else:
+                if isinstance(result, tuple):
+                    page_path, diff = result
+                    kerning_diffs.append((after_path.stem, diff))
+                else:
+                    page_path = result
                 print(page_path)
                 page_paths.append(page_path)
                 if page_type == "hinting":
                     hinting_paths.append(page_path)
     if len(page_paths) > 1:
         print(write_index_page(page_paths, output_path))
+    if summary_path is not None:
+        try:
+            summary_path.parent.mkdir(parents=True, exist_ok=True)
+            summary_path.write_text(kerning_summary(kerning_diffs), encoding="utf-8")
+        except OSError as error:
+            _error(parser, f"can't write {summary_path}: {error}")
+            ok = False
+        else:
+            print(summary_path)
     if screenshot_options is not None and hinting_paths:
         ok = (
             _take_screenshots(parser, hinting_paths, output_path, screenshot_options)

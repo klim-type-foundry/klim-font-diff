@@ -12,7 +12,9 @@ from klim_font_diff.kerning import (
     get_kerning,
     get_kerning_locations,
     get_uncompared_kerning,
+    kerning_summary,
     write_kerning_page,
+    write_kerning_page_and_diff,
 )
 from klim_font_diff.matching import FontMatch, find_fonts, match_fonts
 from klim_font_diff.page import (
@@ -65,6 +67,7 @@ __all__ = [
     "get_named_instances",
     "get_sample_text",
     "get_uncompared_kerning",
+    "kerning_summary",
     "match_fonts",
     "match_glyphs",
     "open_browser",
@@ -73,6 +76,7 @@ __all__ = [
     "write_hinting_page",
     "write_index_page",
     "write_kerning_page",
+    "write_kerning_page_and_diff",
     "write_screenshot_list",
     "write_ui_assets",
 ]

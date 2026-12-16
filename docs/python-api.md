@@ -63,6 +63,10 @@ page_path = write_kerning_page(
 print(page_path)  # klim-font-diff/Family-Regular-kerning.html
 ```
 
+`write_kerning_page_and_diff()` is the same, but returns the page's path and the
+kerning's `KerningDiff` (see [Reading kerning](#reading-kerning)), e.g. to give to
+`kerning_summary()`.
+
 By default, the page is named after the new font with `-kerning.html`. The copies
 of the fonts are saved next to it as `kerning-old-<new font's file name>` and
 `kerning-new-<new font's file name>`, with `hinting-AND-Regular.otf` and the
@@ -84,6 +88,12 @@ check kerning in tests:
     value at each location, or `None` where the pair isn't kerned.
   - `renames`: the glyphs that were renamed, by their old name, e.g.
     `{"Ahoi": "Ahookabove"}`.
+  - `uncompared`: the kerning that either font has but isn't compared, and which
+    fonts have it, e.g. `("the dist feature, in the new font",)`.
+- `kerning_summary(diffs, max_pairs=20)` returns a Markdown summary of fonts'
+  kerning, as `--summary` writes it (see [The summary](kerning.md#the-summary)),
+  from a list of `(font name, KerningDiff)`, e.g.
+  `[("Family-Regular", diff)]`.
 - `get_kerning(font, locations=None)` returns a `TTFont`'s kerning, as a `dict`
   of each kerned pair's value by `(left, right)`, for each location (by default,
   only the default location). A value is a `KerningValue`, a tuple of the left

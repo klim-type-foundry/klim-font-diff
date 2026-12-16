@@ -244,6 +244,33 @@ def test_main_kerning(font_path, tmp_path, capsys):
         main(["kerning", "--screenshot", str(font_path), str(font_path)])
 
 
+@pytest.mark.parametrize("command", [["kerning"], ["all"], []])
+def test_main_summary(font_path, tmp_path, capsys, command):
+    # A Markdown summary of the kerning, e.g. for a pull request
+    output_path = tmp_path.joinpath("out")
+    summary_path = tmp_path.joinpath("summary", "kerning.md")
+    args = [*command, "-o", str(output_path), "--summary", str(summary_path)]
+    assert main([*args, str(font_path), str(font_path)]) == 0
+    assert capsys.readouterr().out.splitlines()[-1] == str(summary_path)
+    summary = summary_path.read_text()
+    assert summary.startswith("## Kerning\n")
+    assert "| Test-Regular | 0 | 0 | 0 | 0 |" in summary
+
+
+def test_main_summary_hinting(font_path, tmp_path):
+    # The hinting pages have no summary
+    with pytest.raises(SystemExit):
+        main(
+            [
+                "hinting",
+                "--summary",
+                str(tmp_path / "s.md"),
+                str(font_path),
+                str(font_path),
+            ]
+        )
+
+
 def test_main_all_error(font_path, capsys):
     with pytest.raises(SystemExit) as exit_info:
         main([str(font_path)])
