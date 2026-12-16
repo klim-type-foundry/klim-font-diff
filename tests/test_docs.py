@@ -9,6 +9,30 @@ ROOT = Path(__file__).parent.parent
 DOCS = ROOT.joinpath("docs")
 
 
+def _short_metavars(help_text: str) -> str:
+    """
+    Gives an option's value once, as Python 3.13 and later do, e.g.
+    "-o, --out OUT" rather than "-o OUT, --out OUT", for lines with only options.
+    """
+    lines = []
+    for line in help_text.splitlines(keepends=True):
+        options = line.rstrip("\n").lstrip(" ")
+        indent = line[: len(line) - len(line.lstrip(" "))]
+        parts = options.split(", ")
+        metavar = parts[0].partition(" ")[2]
+        if (
+            options.startswith("-")
+            and "  " not in options
+            and len(parts) > 1
+            and metavar
+            and all(part.endswith(f" {metavar}") for part in parts)
+        ):
+            short = [part.removesuffix(f" {metavar}") for part in parts[:-1]]
+            line = f"{indent}{', '.join([*short, parts[-1]])}\n"
+        lines.append(line)
+    return "".join(lines)
+
+
 @pytest.mark.parametrize(
     ("command", "doc"),
     [
@@ -22,7 +46,7 @@ def test_docs_help(command, doc, capsys, monkeypatch):
     monkeypatch.setenv("COLUMNS", "80")
     with pytest.raises(SystemExit):
         main([command, "-h"])
-    help_text = capsys.readouterr().out
+    help_text = _short_metavars(capsys.readouterr().out)
     assert f"```text\n{help_text}```" in DOCS.joinpath(doc).read_text()
 
 

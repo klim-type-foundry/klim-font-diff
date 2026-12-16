@@ -40,14 +40,14 @@ positional arguments:
 
 options:
   -h, --help            show this help message and exit
-  -fb FONT [FONT ...], --fonts-before FONT [FONT ...]
+  -fb, --fonts-before FONT [FONT ...]
                         the old fonts (TTF), or folders of fonts
-  -fa FONT [FONT ...], --fonts-after FONT [FONT ...]
+  -fa, --fonts-after FONT [FONT ...]
                         the new fonts (TTF), or folders of fonts
   --commit [REF]        compare the new fonts with the fonts at the same paths
                         in this commit, e.g. HEAD~1 or a tag (default: HEAD,
                         the last commit)
-  -o OUT, --out OUT, --output OUT
+  -o, --out, --output OUT
                         folder for the pages and copies of the fonts (default:
                         klim-font-diff)
   --old-names FILE      a text file of renamed glyphs, each on a line with its

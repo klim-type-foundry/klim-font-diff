@@ -812,7 +812,7 @@ dev = [
     { name = "pytest", specifier = ">=9,<10" },
     { name = "pytest-cov", specifier = ">=7,<8" },
     { name = "twine", specifier = ">=7,<8" },
-    { name = "uharfbuzz", specifier = ">=0.40,<1" },
+    { name = "uharfbuzz", specifier = ">=0.45,<1" },
 ]
 
 [[package]]
