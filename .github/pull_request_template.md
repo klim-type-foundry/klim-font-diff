@@ -5,5 +5,5 @@
 ## Checks
 
 - [ ] Tests added or updated
-- [ ] README updated, if the command's options or the Python API changed
+- [ ] Documentation (README and `docs/`) updated, if the commands' options or the Python API changed
 - [ ] Page checked in a browser on Windows, if the page changed

@@ -1,8 +1,8 @@
 /* klim-font-diff's UI: the look of the hinting page's menus, titles, strip and
    sample text, for the page and for other pages that want to look and work like
    it, e.g. the other pages of a diff report. write_ui_assets() copies this file
-   and klim-font-diff-ui.js next to a page. See the README's "Reusing the page's
-   design".
+   and klim-font-diff-ui.js next to a page. See "Reusing the page's
+   design" in docs/python-api.md.
 
    Pages have to work in old browsers too, as hinting is checked on old versions
    of Windows (e.g. Internet Explorer 11, Chrome 49 and Firefox 52), so newer CSS

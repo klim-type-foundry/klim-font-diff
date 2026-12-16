@@ -2,11 +2,13 @@ import argparse
 import re
 import sys
 import tempfile
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from pathlib import Path
 
 from klim_font_diff import __version__
 from klim_font_diff.git import save_fonts_at_commit
+from klim_font_diff.kerning import write_kerning_page
 from klim_font_diff.matching import match_fonts
 from klim_font_diff.page import write_hinting_page, write_index_page
 from klim_font_diff.screenshot import (
@@ -22,6 +24,13 @@ _USAGE = """
   %(prog)s [-h] [-o OUT] [--old-names FILE] [--screenshot ...] [--version] BEFORE AFTER
   %(prog)s [-h] [-o OUT] [--old-names FILE] [--screenshot ...] [--version] -fb FONT [FONT ...] -fa FONT [FONT ...]
   %(prog)s [-h] [-o OUT] [--old-names FILE] [--screenshot ...] [--version] AFTER [AFTER ...] --commit [REF]"""
+_KERNING_USAGE = _USAGE.replace(" [--screenshot ...]", "")
+
+# A command's pages: each page's type, e.g. "hinting", and the function that writes
+# it, with the old and the new font, the output folder and `old_names`
+_PageWriter = tuple[str, Callable[..., Path]]
+_HINTING_PAGES: list[_PageWriter] = [("hinting", write_hinting_page)]
+_KERNING_PAGES: list[_PageWriter] = [("kerning", write_kerning_page)]
 
 
 @dataclass(frozen=True)
@@ -53,17 +62,24 @@ _FONTS_DESCRIPTION = (
     "Give the old and new font, or folders of them, or several fonts with "
     "-fb and -fa: fonts are matched by their file names. Or give the new "
     "fonts, or folders of them, in a git repository, with --commit to compare "
-    "them with the fonts at the same paths in a commit. Browsers only apply "
-    "TrueType hinting on Windows, so open the pages on Windows, or take "
-    "screenshots of them there with --screenshot."
+    "them with the fonts at the same paths in a commit."
+)
+_WINDOWS_DESCRIPTION = (
+    "Browsers only apply TrueType hinting on Windows, so open the hinting pages on "
+    "Windows, or take screenshots of them there with --screenshot."
 )
 _HINTING_DESCRIPTION = (
     "Write pages to compare the TrueType hinting of two versions of fonts. "
+    f"{_FONTS_DESCRIPTION} {_WINDOWS_DESCRIPTION}"
+)
+_KERNING_DESCRIPTION = (
+    "Write pages of the kerning pairs that were added, removed or modified between "
+    "two versions of fonts, at each of a variable font's named instances. "
     f"{_FONTS_DESCRIPTION}"
 )
 _ALL_DESCRIPTION = (
-    "Write pages for every comparison of two versions of fonts: for now, the "
-    f"hinting. {_FONTS_DESCRIPTION}"
+    "Write pages for every comparison of two versions of fonts: the hinting and "
+    f"the kerning, with an index page. {_FONTS_DESCRIPTION} {_WINDOWS_DESCRIPTION}"
 )
 
 
@@ -104,10 +120,10 @@ def main(argv: list[str] | None = None) -> int:
         # Otherwise the parent's usage is put in front of the command's name
         prog="klim-font-diff all",
         usage=_USAGE,
-        help="every comparison: for now, the hinting (the default)",
+        help="every comparison: the hinting and the kerning (the default)",
         description=_ALL_DESCRIPTION,
     )
-    _add_hinting_arguments(all_parser)
+    _add_arguments(all_parser)
     hinting_parser = subparsers.add_parser(
         "hinting",
         prog="klim-font-diff hinting",
@@ -115,7 +131,15 @@ def main(argv: list[str] | None = None) -> int:
         help="compare the TrueType hinting of fonts",
         description=_HINTING_DESCRIPTION,
     )
-    _add_hinting_arguments(hinting_parser)
+    _add_arguments(hinting_parser)
+    kerning_parser = subparsers.add_parser(
+        "kerning",
+        prog="klim-font-diff kerning",
+        usage=_KERNING_USAGE,
+        help="compare the kerning of fonts",
+        description=_KERNING_DESCRIPTION,
+    )
+    _add_arguments(kerning_parser, screenshots=False)
 
     if not argv:
         parser.print_help(sys.stderr)
@@ -127,9 +151,10 @@ def main(argv: list[str] | None = None) -> int:
         argv = ["all", *argv]
     args = parser.parse_args(argv)
     if args.command == "all":
-        # Kerning will be added here
-        return _hinting(all_parser, args)
-    return _hinting(hinting_parser, args)
+        return _run(all_parser, args, [*_HINTING_PAGES, *_KERNING_PAGES])
+    if args.command == "kerning":
+        return _run(kerning_parser, args, _KERNING_PAGES)
+    return _run(hinting_parser, args, _HINTING_PAGES)
 
 
 def hinting_diff_main(argv: list[str] | None = None) -> int:
@@ -143,15 +168,16 @@ def hinting_diff_main(argv: list[str] | None = None) -> int:
         description=f"{_HINTING_DESCRIPTION} This is the old name of "
         "`klim-font-diff hinting`, which works the same way.",
     )
-    _add_hinting_arguments(parser)
+    _add_arguments(parser)
     args = parser.parse_args(argv)
     _warn(parser, "hinting-diff is now `klim-font-diff hinting`")
-    return _hinting(parser, args)
+    return _run(parser, args, _HINTING_PAGES)
 
 
-def _add_hinting_arguments(parser: argparse.ArgumentParser) -> None:
+def _add_arguments(parser: argparse.ArgumentParser, screenshots: bool = True) -> None:
     """
-    Adds the arguments of `klim-font-diff hinting` to `parser`.
+    Adds a command's arguments to `parser`: the fonts, the options, and, for the
+    hinting pages, the screenshots' options if `screenshots`.
     """
     parser.add_argument(
         "paths",
@@ -203,20 +229,31 @@ def _add_hinting_arguments(parser: argparse.ArgumentParser) -> None:
         metavar="FILE",
         help="a text file of renamed glyphs, each on a line with its old and new "
         'name, e.g. "Ahoi Ahookabove", to show them in the same place in the old and '
-        "the new font. If several old glyphs became one, give each on a line: the "
-        "first is shown with it. Lines starting with # are skipped. Glyphs are "
-        "matched by name, and by Unicode value, too",
+        "the new font, and compare their kerning under their new names. If several "
+        "old glyphs became one, give each on a line: the first is shown with it. "
+        "Lines starting with # are skipped. Glyphs are matched by name, and by "
+        "Unicode value, too",
     )
+    if screenshots:
+        _add_screenshot_arguments(parser)
+    parser.add_argument("--version", action="version", version=__version__)
+
+
+def _add_screenshot_arguments(parser: argparse.ArgumentParser) -> None:
+    """
+    Adds the options for taking screenshots of the hinting pages to `parser`.
+    """
     screenshot_group = parser.add_argument_group(
         "screenshots",
-        "Take screenshots of each page in the old and the new font, in OUT/screenshots, "
+        "Take screenshots of each hinting page in the old and the new font, in "
+        "OUT/screenshots, "
         "with a screenshots.json file that lists them and whether they changed. Needs "
         'the "screenshot" extra, and only shows the hinting on Windows.',
     )
     screenshot_group.add_argument(
         "--screenshot",
         action="store_true",
-        help="take screenshots of the pages",
+        help="take screenshots of the hinting pages",
     )
     screenshot_group.add_argument(
         "--screenshot-sizes",
@@ -242,20 +279,23 @@ def _add_hinting_arguments(parser: argparse.ArgumentParser) -> None:
         help='the sample text: "all" (every character both fonts encode), "basic" '
         f"(Basic Latin) or your own text (default: {DEFAULT_TEXT})",
     )
-    parser.add_argument("--version", action="version", version=__version__)
 
 
-def _hinting(parser: argparse.ArgumentParser, args: argparse.Namespace) -> int:
+def _run(
+    parser: argparse.ArgumentParser,
+    args: argparse.Namespace,
+    page_writers: Sequence[_PageWriter],
+) -> int:
     """
-    Runs `klim-font-diff hinting` with the arguments `parser` parsed. Returns its
-    exit code.
+    Runs a command with the arguments `parser` parsed, writing each font's pages
+    with `page_writers`. Returns its exit code.
     """
     old_names = _read_old_names(parser, args.old_names) if args.old_names else None
     screenshot_options = (
         _ScreenshotOptions(
             args.screenshot_sizes, args.screenshot_ppem, args.screenshot_text
         )
-        if args.screenshot
+        if getattr(args, "screenshot", False)
         else None
     )
 
@@ -283,6 +323,7 @@ def _hinting(parser: argparse.ArgumentParser, args: argparse.Namespace) -> int:
                 before_paths,
                 after_paths,
                 args.output,
+                page_writers,
                 args.commit,
                 screenshot_options,
                 old_names,
@@ -305,6 +346,7 @@ def _hinting(parser: argparse.ArgumentParser, args: argparse.Namespace) -> int:
         before_paths,
         after_paths,
         args.output,
+        page_writers,
         None,
         screenshot_options,
         old_names,
@@ -349,14 +391,15 @@ def _write_pages(
     before_paths: list[Path],
     after_paths: list[Path],
     output_path: Path,
+    page_writers: Sequence[_PageWriter],
     commit: str | None = None,
     screenshot_options: _ScreenshotOptions | None = None,
     old_names: dict[str, list[str]] | None = None,
 ) -> int:
     """
-    Writes a page for each old and new font with the same name, and an index page
-    if there are several, and takes screenshots of them with `screenshot_options`.
-    Returns the command's exit code.
+    Writes the pages of each old and new font with the same name, with
+    `page_writers`, and an index page if there are several, and takes screenshots
+    of the hinting pages with `screenshot_options`. Returns the command's exit code.
     """
     try:
         font_match = match_fonts(before_paths, after_paths)
@@ -386,25 +429,30 @@ def _write_pages(
         if not font_match.pairs:
             parser.error(f"none of the fonts were in {commit}")
 
-    # A font that can't be read doesn't stop the other fonts' pages
+    # A page that can't be written, e.g. of a font that can't be read, doesn't stop
+    # the other pages
     page_paths: list[Path] = []
+    hinting_paths: list[Path] = []
+    ok = True
     for before_path, after_path in font_match.pairs:
-        try:
-            page_paths.append(
-                write_hinting_page(
+        for page_type, write_page in page_writers:
+            try:
+                page_path = write_page(
                     before_path, after_path, output_path, old_names=old_names
                 )
-            )
-        except Exception as error:  # noqa: BLE001
-            _error(parser, f"{after_path.name}: {error}")
-        else:
-            print(page_paths[-1])
+            except Exception as error:  # noqa: BLE001
+                _error(parser, f"{after_path.name}: {page_type}: {error}")
+                ok = False
+            else:
+                print(page_path)
+                page_paths.append(page_path)
+                if page_type == "hinting":
+                    hinting_paths.append(page_path)
     if len(page_paths) > 1:
         print(write_index_page(page_paths, output_path))
-    ok = len(page_paths) == len(font_match.pairs)
-    if screenshot_options is not None and page_paths:
+    if screenshot_options is not None and hinting_paths:
         ok = (
-            _take_screenshots(parser, page_paths, output_path, screenshot_options)
+            _take_screenshots(parser, hinting_paths, output_path, screenshot_options)
             and ok
         )
     return 0 if ok else 1

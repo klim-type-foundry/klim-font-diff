@@ -1,6 +1,19 @@
 from importlib.metadata import PackageNotFoundError, version
 
 from klim_font_diff.git import save_fonts_at_commit
+from klim_font_diff.kerning import (
+    Kerning,
+    KerningDiff,
+    KerningLocation,
+    KerningPair,
+    KerningValue,
+    diff_kerning,
+    get_glyph_renames,
+    get_kerning,
+    get_kerning_locations,
+    get_uncompared_kerning,
+    write_kerning_page,
+)
 from klim_font_diff.matching import FontMatch, find_fonts, match_fonts
 from klim_font_diff.page import (
     GLYPH_CODEPOINT_START,
@@ -35,13 +48,23 @@ __all__ = [
     "UI_CSS_FILENAME",
     "UI_JS_FILENAME",
     "FontMatch",
+    "Kerning",
+    "KerningDiff",
+    "KerningLocation",
+    "KerningPair",
+    "KerningValue",
     "Screenshot",
     "__version__",
     "add_glyph_codepoints",
+    "diff_kerning",
     "find_fonts",
     "get_font_names",
+    "get_glyph_renames",
+    "get_kerning",
+    "get_kerning_locations",
     "get_named_instances",
     "get_sample_text",
+    "get_uncompared_kerning",
     "match_fonts",
     "match_glyphs",
     "open_browser",
@@ -49,6 +72,7 @@ __all__ = [
     "take_screenshots",
     "write_hinting_page",
     "write_index_page",
+    "write_kerning_page",
     "write_screenshot_list",
     "write_ui_assets",
 ]

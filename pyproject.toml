@@ -9,14 +9,14 @@ name = "klim-font-diff"
 # change to `main` publishes the package to PyPI and creates a GitHub release (see
 # .github/workflows/release.yml)
 dynamic = ["version"]
-description = "Compare two versions of fonts in a browser, such as their TrueType hinting"
+description = "Compare two versions of fonts in a browser: their TrueType hinting and kerning"
 authors = [{ name = "Klim Type Foundry" }]
 readme = "README.md"
 # The page includes Adobe NotDef and Adobe Blank, under the SIL Open Font License
 license = "Apache-2.0 AND OFL-1.1"
 license-files = ["LICENSE.txt", "src/klim_font_diff/fonts/*-LICENSE.*"]
 requires-python = ">=3.11"
-keywords = ["fonts", "truetype", "hinting", "diff"]
+keywords = ["fonts", "truetype", "hinting", "kerning", "diff"]
 classifiers = [
     "Development Status :: 4 - Beta",
     "Environment :: Console",
@@ -61,6 +61,7 @@ dev = [
     "pytest>=9,<10",
     "pytest-cov>=7,<8",
     "twine>=7,<8",
+    "uharfbuzz>=0.40,<1",
 ]
 
 [tool.setuptools.dynamic]
@@ -73,6 +74,7 @@ where = ["src"]
 klim_font_diff = [
     "py.typed",
     "page.html",
+    "kerning.html",
     "klim-font-diff-ui.css",
     "klim-font-diff-ui.js",
     "fonts/*",
