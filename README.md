@@ -74,8 +74,9 @@ The main options:
   e.g. for a pull request.
 - `--screenshot`: take screenshots of the hinting pages.
 
-Browsers only apply TrueType hinting on Windows, so open the hinting pages on
-Windows, or take screenshots of them there, e.g. on a pull request with the
+Browsers only apply TrueType hinting on Windows, so open the hinting pages on a
+Windows computer. Without one, `--screenshot` can take screenshots of them on
+Windows in GitHub Actions, e.g. for a pull request, with the
 [reusable workflow](https://github.com/klim-type-foundry/klim-font-diff/blob/main/docs/screenshots.md#screenshots-in-github-actions).
 The kerning pages can be opened anywhere.
 
