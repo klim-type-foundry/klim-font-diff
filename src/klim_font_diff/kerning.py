@@ -100,12 +100,15 @@ class KerningDiff:
     """
     The kerning pairs that changed between two versions of a font, at each of
     `locations`, and the glyphs that were renamed (old name: new name), whose pairs
-    are compared under their new names.
+    are compared under their new names. `uncompared` describes the kerning that
+    either font has but isn't compared, and which fonts have it, e.g. "the dist
+    feature, in the new font" (see `get_uncompared_kerning()`).
     """
 
     locations: tuple[KerningLocation, ...]
     pairs: tuple[KerningPair, ...]
     renames: Mapping[str, str]
+    uncompared: tuple[str, ...] = ()
 
 
 def get_kerning_locations(font: TTFont) -> list[KerningLocation]:
@@ -446,7 +449,10 @@ def diff_kerning(
         new = tuple(kerning.get(pair) for kerning in after)
         if old != new:
             pairs.append(KerningPair(pair[0], pair[1], old, new))
-    return KerningDiff(locations, tuple(pairs), renames)
+    uncompared = _describe_uncompared(
+        get_uncompared_kerning(before_font), get_uncompared_kerning(after_font)
+    )
+    return KerningDiff(locations, tuple(pairs), renames, tuple(uncompared))
 
 
 def _value_json(value: KerningValue | None) -> int | list[int] | None:
@@ -458,15 +464,15 @@ def _value_json(value: KerningValue | None) -> int | list[int] | None:
     return list(value)
 
 
-def _uncompared_json(uncompared: Mapping[str, list[str]]) -> list[str]:
+def _describe_uncompared(old: list[str], new: list[str]) -> list[str]:
     # Each kind of kerning that isn't compared, with the fonts that have it, e.g.
     # "the dist feature, in the new font"
     descriptions: list[str] = []
-    for description in [*uncompared["old"], *uncompared["new"]]:
+    for description in [*old, *new]:
         if any(text.startswith(f"{description},") for text in descriptions):
             continue
-        in_old = description in uncompared["old"]
-        in_new = description in uncompared["new"]
+        in_old = description in old
+        in_new = description in new
         fonts = (
             "both fonts"
             if in_old and in_new
@@ -503,6 +509,28 @@ def write_kerning_page(
     "-kerning.html"). Renamed glyphs are matched by `old_names`, as on the hinting
     page, then by Unicode value (see `diff_kerning()`). Returns the page's path.
     """
+    return write_kerning_page_and_diff(
+        before_path, after_path, output_path, page_name, old_names
+    )[0]
+
+
+def write_kerning_page_and_diff(
+    before_path: Path,
+    after_path: Path,
+    output_path: Path,
+    page_name: str | None = None,
+    old_names: Mapping[str, str | Sequence[str]] | None = None,
+) -> tuple[Path, KerningDiff]:
+    """
+    Writes a page of the kerning pairs that were added, removed or modified between
+    two versions of a font, at each of a variable font's named instances, with each
+    pair set between other glyphs in the old or the new font, and the glyphs that
+    were renamed. The page and copies of the fonts are saved in `output_path`, and
+    the page is named `page_name` (by default, the new font's name with
+    "-kerning.html"). Renamed glyphs are matched by `old_names`, as on the hinting
+    page, then by Unicode value (see `diff_kerning()`). Returns the page's path and
+    the kerning's `KerningDiff`, e.g. for `kerning_summary()`.
+    """
     output_path.mkdir(parents=True, exist_ok=True)
     page_path = output_path.joinpath(page_name or f"{after_path.stem}-kerning.html")
     before_font_name = f"kerning-old-{after_path.name}"
@@ -521,10 +549,6 @@ def write_kerning_page(
         diff = diff_kerning(before_font, after_font, old_names)
         names = {"old": get_font_names(before_font), "new": get_font_names(after_font)}
         cmaps = {"old": before_font.getBestCmap(), "new": after_font.getBestCmap()}
-        uncompared = {
-            "old": get_uncompared_kerning(before_font),
-            "new": get_uncompared_kerning(after_font),
-        }
     old_name_for = {new: old for old, new in diff.renames.items()}
     chars: dict[str, str] = {}
     for key, glyph_renames in (("old", diff.renames), ("new", {})):
@@ -575,7 +599,7 @@ def write_kerning_page(
         "missingCodepoint": GLYPH_CODEPOINT_START,
         "renames": sorted(diff.renames.items()),
         # The kerning that isn't compared, in either font, and which fonts have it
-        "uncompared": _uncompared_json(uncompared),
+        "uncompared": list(diff.uncompared),
     }
     template = (
         resources.files("klim_font_diff").joinpath("kerning.html").read_text("utf-8")
@@ -591,4 +615,106 @@ def write_kerning_page(
         .replace("{{kerning_json}}", _script_json(data)),
         encoding="utf-8",
     )
-    return page_path
+    return page_path, diff
+
+
+def _format_value(value: KerningValue | None) -> str:
+    # As on the page: the first glyph's x advance, e.g. "-50", or each field that
+    # isn't 0, e.g. "x advance -50, second y placement 10", or "–" if not kerned
+    if value is None:
+        return "–"
+    if not any(value[:2] + value[3:]):
+        return str(value[2])
+    fields = ("x placement", "y placement", "x advance", "y advance")
+    parts = [
+        f"{'second ' if index >= 4 else ''}{fields[index % 4]} {field}"
+        for index, field in enumerate(value)
+        if field
+    ]
+    return ", ".join(parts)
+
+
+def _markdown(text: str) -> str:
+    # Text in a Markdown table cell, without its own formatting
+    return "".join(f"\\{char}" if char in "\\`*_[]<>|#" else char for char in text)
+
+
+def kerning_summary(
+    diffs: Sequence[tuple[str, KerningDiff]], max_pairs: int = 20
+) -> str:
+    """
+    Returns a Markdown summary of fonts' kerning diffs, e.g. for a pull request or
+    a GitHub Actions job summary: how many pairs were added, removed and modified
+    in each font (at any of a variable font's instances), how many glyphs were
+    renamed, the first `max_pairs` pairs that changed, and the kerning that isn't
+    compared. Each diff is given with the font's name, e.g. "Family-Regular".
+    """
+    lines = ["## Kerning", ""]
+    if not diffs:
+        return "\n".join([*lines, "No fonts' kerning was compared.", ""])
+    lines += [
+        "| Font | Added | Removed | Modified | Renamed glyphs |",
+        "|---|--:|--:|--:|--:|",
+    ]
+    changed: list[tuple[str, str, KerningPair, int]] = []
+    variable = any(len(diff.locations) > 1 for _, diff in diffs)
+    total = 0
+    for name, diff in diffs:
+        counts = {"added": 0, "removed": 0, "modified": 0}
+        for pair in diff.pairs:
+            if all(value is None for value in pair.old):
+                counts["added"] += 1
+            elif all(value is None for value in pair.new):
+                counts["removed"] += 1
+            else:
+                counts["modified"] += 1
+            # Its first location where it changed
+            index = next(
+                i
+                for i, (old, new) in enumerate(zip(pair.old, pair.new, strict=True))
+                if old != new
+            )
+            changed.append((name, diff.locations[index].name, pair, index))
+        total += len(diff.pairs)
+        lines.append(
+            f"| {_markdown(name)} | {counts['added']} | {counts['removed']} | "
+            f"{counts['modified']} | {len(diff.renames)} |"
+        )
+    lines.append("")
+    if variable:
+        lines.append(
+            "A variable font's pairs are counted if they changed at any of its named "
+            "instances."
+        )
+        lines.append("")
+    if total:
+        shown = changed[:max_pairs]
+        lines.append(
+            f"The first {len(shown)} of {total} pairs that changed:"
+            if len(shown) < total
+            else "The pairs that changed:"
+        )
+        lines.append("")
+        instance = "Instance | " if variable else ""
+        lines += [
+            f"| Font | {instance}Left | Right | Old | New |",
+            f"|---|{'---|' if variable else ''}---|---|--:|--:|",
+        ]
+        for name, location, pair, index in shown:
+            instance = f"{_markdown(location)} | " if variable else ""
+            lines.append(
+                f"| {_markdown(name)} | {instance}{_markdown(pair.left)} | "
+                f"{_markdown(pair.right)} | {_format_value(pair.old[index])} | "
+                f"{_format_value(pair.new[index])} |"
+            )
+        lines.append("")
+    else:
+        lines += ["No kerning pairs changed.", ""]
+    uncompared = [
+        f"- {_markdown(name)}: {_markdown(description)}"
+        for name, diff in diffs
+        for description in diff.uncompared
+    ]
+    if uncompared:
+        lines += ["Not compared:", "", *uncompared, ""]
+    return "\n".join(lines)

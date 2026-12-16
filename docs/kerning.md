@@ -23,9 +23,9 @@ commit, and for glyphs that were renamed. All the options:
 
 ```text
 usage: 
-  klim-font-diff kerning [-h] [-o OUT] [--old-names FILE] [--version] BEFORE AFTER
-  klim-font-diff kerning [-h] [-o OUT] [--old-names FILE] [--version] -fb FONT [FONT ...] -fa FONT [FONT ...]
-  klim-font-diff kerning [-h] [-o OUT] [--old-names FILE] [--version] AFTER [AFTER ...] --commit [REF]
+  klim-font-diff kerning [-h] [-o OUT] [--old-names FILE] [--summary FILE] [--version] BEFORE AFTER
+  klim-font-diff kerning [-h] [-o OUT] [--old-names FILE] [--summary FILE] [--version] -fb FONT [FONT ...] -fa FONT [FONT ...]
+  klim-font-diff kerning [-h] [-o OUT] [--old-names FILE] [--summary FILE] [--version] AFTER [AFTER ...] --commit [REF]
 
 Write pages of the kerning pairs that were added, removed or modified between
 two versions of fonts, at each of a variable font's named instances. Give the
@@ -58,6 +58,9 @@ options:
                         the first is shown with it. Lines starting with # are
                         skipped. Glyphs are matched by name, and by Unicode
                         value, too
+  --summary FILE        also write a Markdown summary of the kerning pairs
+                        that changed in each font to FILE, e.g. for a pull
+                        request or a GitHub Actions job summary
   --version             show program's version number and exit
 ```
 
@@ -89,6 +92,40 @@ The page has:
 
 The font, size, instance and filter are kept for the browser tab's session, so
 they stay the same when you open another font's page in the same tab.
+
+## The summary
+
+Give `--summary FILE` to `klim-font-diff` (or `all` or `kerning`) to also write a
+Markdown summary of the kerning, e.g. for a pull request, or for a GitHub Actions
+job's summary (`--summary "$GITHUB_STEP_SUMMARY"`), as the
+[reusable workflow](screenshots.md#screenshots-in-github-actions) does:
+
+```shell
+klim-font-diff old/ new/ --summary kerning-summary.md
+```
+
+It has a table of how many pairs were added, removed and modified in each font
+(a variable font's pairs if they changed at any of its named instances), and how
+many glyphs were renamed, then the first 20 pairs that changed, with their old
+and new values (at a variable font's first instance where they changed), and the
+kerning that isn't compared, if any. For example:
+
+```markdown
+## Kerning
+
+| Font | Added | Removed | Modified | Renamed glyphs |
+|---|--:|--:|--:|--:|
+| Family-Regular | 2 | 1 | 1 | 0 |
+
+The pairs that changed:
+
+| Font | Left | Right | Old | New |
+|---|---|---|--:|--:|
+| Family-Regular | A | V | -80 | -90 |
+| Family-Regular | A | okina | – | -150 |
+| Family-Regular | B | okina | – | -20 |
+| Family-Regular | T | franc | -40 | – |
+```
 
 ## Settings in the URL
 

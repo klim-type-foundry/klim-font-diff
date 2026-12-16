@@ -114,9 +114,9 @@ and `Ahookabove.sc`, so they needn't be in the old names.
 
 ```text
 usage: 
-  klim-font-diff all [-h] [-o OUT] [--old-names FILE] [--screenshot ...] [--version] BEFORE AFTER
-  klim-font-diff all [-h] [-o OUT] [--old-names FILE] [--screenshot ...] [--version] -fb FONT [FONT ...] -fa FONT [FONT ...]
-  klim-font-diff all [-h] [-o OUT] [--old-names FILE] [--screenshot ...] [--version] AFTER [AFTER ...] --commit [REF]
+  klim-font-diff all [-h] [-o OUT] [--old-names FILE] [--summary FILE] [--screenshot ...] [--version] BEFORE AFTER
+  klim-font-diff all [-h] [-o OUT] [--old-names FILE] [--summary FILE] [--screenshot ...] [--version] -fb FONT [FONT ...] -fa FONT [FONT ...]
+  klim-font-diff all [-h] [-o OUT] [--old-names FILE] [--summary FILE] [--screenshot ...] [--version] AFTER [AFTER ...] --commit [REF]
 
 Write pages for every comparison of two versions of fonts: the hinting and the
 kerning, with an index page. Give the old and new font, or folders of them, or
@@ -150,6 +150,9 @@ options:
                         the first is shown with it. Lines starting with # are
                         skipped. Glyphs are matched by name, and by Unicode
                         value, too
+  --summary FILE        also write a Markdown summary of the kerning pairs
+                        that changed in each font to FILE, e.g. for a pull
+                        request or a GitHub Actions job summary
   --version             show program's version number and exit
 
 screenshots:
@@ -170,5 +173,5 @@ screenshots:
                         (default: basic)
 ```
 
-`klim-font-diff hinting` takes the same options, and `klim-font-diff kerning`
-takes them without the screenshots' options.
+`klim-font-diff hinting` takes the same options but `--summary`, and
+`klim-font-diff kerning` takes them without the screenshots' options.

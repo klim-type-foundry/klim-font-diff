@@ -54,7 +54,7 @@ list's path.
 
 klim-font-diff has a [reusable workflow](https://docs.github.com/en/actions/sharing-automations/reusing-workflows)
 that takes the screenshots on a Windows runner, so you can review hinting from
-any computer, e.g. on a pull request:
+any computer, and compares the kerning, e.g. on a pull request:
 
 ```yaml
 on:
@@ -62,7 +62,7 @@ on:
 
 jobs:
   hinting:
-    uses: klim-type-foundry/klim-font-diff/.github/workflows/screenshots.yml@v0.7.0
+    uses: klim-type-foundry/klim-font-diff/.github/workflows/screenshots.yml@v0.8.0
     with:
       fonts: fonts/ttf
 ```
@@ -70,8 +70,10 @@ jobs:
 It compares the fonts with the same fonts in the pull request's base commit, as
 `--commit` does, uploads the pages and screenshots as an artifact named
 `hinting-screenshots`, and lists the screenshots that changed in the job's
-summary, with a link to the artifact. It installs the release of klim-font-diff
-that matches the tag you give, e.g. `v0.7.0`. GitHub's Windows runners render
+summary, with a link to the artifact. It writes the [kerning pages](kerning.md)
+too, and adds the kerning pairs that changed to the job's summary (see
+[The summary](kerning.md#the-summary)), unless you give `kerning: false`. It installs the release of klim-font-diff
+that matches the tag you give, e.g. `v0.8.0`. GitHub's Windows runners render
 with ClearType at 100% display scaling, in Microsoft Edge, which is already
 installed there.
 
@@ -85,6 +87,7 @@ Its inputs, all optional but `fonts`:
 | `sizes` | Sizes of the sample text's waterfall, as `--screenshot-sizes` (default: `9-24`) |
 | `ppem` | Sizes of the glyphs, separated by spaces, as `--screenshot-ppem` (default: `16`) |
 | `text` | The sample text, as `--screenshot-text` (default: `basic`) |
+| `kerning` | `false` to only compare the hinting, without the kerning pages and summary (default: `true`) |
 | `lfs` | `true` to download [Git LFS](https://git-lfs.com) files, for fonts stored in Git LFS (default: `false`) |
 | `artifact-name` | The artifact's name (default: `hinting-screenshots`) |
 | `retention-days` | Days to keep the artifact for, e.g. `10` (default: `0`, the repository's setting, which is 90 days unless it's changed) |
@@ -105,7 +108,7 @@ on:
 jobs:
   hinting:
     if: github.event.label.name == 'hinting screenshots'
-    uses: klim-type-foundry/klim-font-diff/.github/workflows/screenshots.yml@v0.7.0
+    uses: klim-type-foundry/klim-font-diff/.github/workflows/screenshots.yml@v0.8.0
     with:
       fonts: fonts/ttf
 ```

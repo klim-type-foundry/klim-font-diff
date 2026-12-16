@@ -68,6 +68,8 @@ The main options:
 - `--commit`: compare the fonts in a git repository with the same fonts in a
   commit, e.g. `klim-font-diff fonts/ttf/ --commit HEAD~1`.
 - `--old-names`: a file of renamed glyphs' old and new names, to match them.
+- `--summary`: also write a Markdown summary of the kerning pairs that changed,
+  e.g. for a pull request.
 - `--screenshot`: take screenshots of the hinting pages.
 
 Browsers only apply TrueType hinting on Windows, so open the hinting pages on
@@ -82,8 +84,9 @@ The kerning pages can be opened anywhere.
   options.
 - [The hinting page](https://github.com/klim-type-foundry/klim-font-diff/blob/main/docs/hinting.md)
 - [The kerning page](https://github.com/klim-type-foundry/klim-font-diff/blob/main/docs/kerning.md)
-- [Screenshots](https://github.com/klim-type-foundry/klim-font-diff/blob/main/docs/screenshots.md),
-  also in GitHub Actions.
+- [Screenshots](https://github.com/klim-type-foundry/klim-font-diff/blob/main/docs/screenshots.md)
+  of the hinting as Windows renders it, also in GitHub Actions on a Windows
+  runner, so you can review hinting without a Windows computer.
 - [Python API](https://github.com/klim-type-foundry/klim-font-diff/blob/main/docs/python-api.md),
   including reusing the pages' design.
 - [Renamed from hinting-diff](https://github.com/klim-type-foundry/klim-font-diff/blob/main/docs/renamed-from-hinting-diff.md)
