@@ -62,7 +62,7 @@ on:
 
 jobs:
   hinting:
-    uses: klim-type-foundry/klim-font-diff/.github/workflows/screenshots.yml@v0.9.0
+    uses: klim-type-foundry/klim-font-diff/.github/workflows/screenshots.yml@v0.9.1
     with:
       fonts: fonts/ttf
 ```
@@ -73,7 +73,7 @@ It compares the fonts with the same fonts in the pull request's base commit, as
 summary, with a link to the artifact. It writes the [kerning pages](kerning.md)
 too, and adds the kerning pairs that changed to the job's summary (see
 [The summary](kerning.md#the-summary)), unless you give `kerning: false`. It installs the release of klim-font-diff
-that matches the tag you give, e.g. `v0.9.0`. GitHub's Windows runners render
+that matches the tag you give, e.g. `v0.9.1`. GitHub's Windows runners render
 with ClearType at 100% display scaling, in Microsoft Edge, which is already
 installed there.
 
@@ -102,7 +102,7 @@ the repository it runs in:
 ```yaml
 jobs:
   hinting:
-    uses: klim-type-foundry/klim-font-diff/.github/workflows/screenshots.yml@v0.9.0
+    uses: klim-type-foundry/klim-font-diff/.github/workflows/screenshots.yml@v0.9.1
     with:
       fonts: fonts/ttf fonts/VF
       release: klim-type-foundry/family
@@ -113,8 +113,11 @@ jobs:
       release-token: ${{ secrets.RELEASES_TOKEN }}
 ```
 
-Its outputs are `artifact-url`, the artifact's URL, and `changed`, the number of
-screenshots that changed, e.g. for a later job to comment on the pull request.
+Its outputs, e.g. for a later job to comment on the pull request, are
+`artifact-url`, the artifact's URL, `changed`, the number of screenshots that
+changed, and `kerning-summary`, the kerning pairs that changed, as Markdown
+starting with a `## Kerning` heading (see [The summary](kerning.md#the-summary)),
+or empty with `kerning: false`.
 The paths can't contain spaces. It only needs to read the repository
 (`contents: read`), and Windows runners use twice as many of a private
 repository's Actions minutes as Linux runners, so you may prefer to run it on
@@ -128,7 +131,7 @@ on:
 jobs:
   hinting:
     if: github.event.label.name == 'hinting screenshots'
-    uses: klim-type-foundry/klim-font-diff/.github/workflows/screenshots.yml@v0.9.0
+    uses: klim-type-foundry/klim-font-diff/.github/workflows/screenshots.yml@v0.9.1
     with:
       fonts: fonts/ttf
 ```

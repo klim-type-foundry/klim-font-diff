@@ -4,7 +4,7 @@
 #
 #   jobs:
 #     hinting:
-#       uses: klim-type-foundry/klim-font-diff/.github/workflows/screenshots.yml@v0.9.0
+#       uses: klim-type-foundry/klim-font-diff/.github/workflows/screenshots.yml@v0.9.1
 #       with:
 #         fonts: fonts/ttf
 #
@@ -102,7 +102,7 @@ on:
         type: string
         # The release this workflow is from: tests/test_workflow.py checks that it
         # matches VERSION
-        default: 'klim-font-diff[screenshot]==0.9.0'
+        default: 'klim-font-diff[screenshot]==0.9.1'
     secrets:
       release-token:
         description: >-
@@ -116,6 +116,11 @@ on:
       changed:
         description: The number of screenshots that changed
         value: ${{ jobs.screenshots.outputs.changed }}
+      kerning-summary:
+        description: >-
+          The kerning pairs that changed, as Markdown, starting with a "## Kerning"
+          heading, e.g. for a pull request comment (empty without kerning: true)
+        value: ${{ jobs.screenshots.outputs.kerning-summary }}
 
 permissions:
   contents: read
@@ -128,6 +133,7 @@ jobs:
     outputs:
       artifact-url: ${{ steps.upload.outputs.artifact-url }}
       changed: ${{ steps.summary.outputs.changed }}
+      kerning-summary: ${{ steps.summary.outputs.kerning-summary }}
     defaults:
       run:
         shell: bash
@@ -215,6 +221,7 @@ jobs:
           python - <<'EOF'
           import json
           import os
+          import uuid
           from pathlib import Path
 
           list_path = Path(os.environ["RUNNER_TEMP"], "klim-font-diff", "screenshots", "screenshots.json")
@@ -235,10 +242,15 @@ jobs:
               ]
           # The kerning's summary, from `klim-font-diff all --summary`
           kerning_path = Path(os.environ["RUNNER_TEMP"], "kerning-summary.md")
+          kerning = ""
           if kerning_path.exists():
-              lines += ["", kerning_path.read_text(encoding="utf-8").rstrip("\n")]
+              kerning = kerning_path.read_text(encoding="utf-8").rstrip("\n")
+              lines += ["", kerning]
           with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as file:
               file.write("\n".join(lines) + "\n")
           with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as file:
               file.write(f"changed={len(changed)}\n")
+              # A multiline output, between lines of a delimiter that isn't in it
+              delimiter = f"EOF_{uuid.uuid4().hex}"
+              file.write(f"kerning-summary<<{delimiter}\n{kerning}\n{delimiter}\n")
           EOF
