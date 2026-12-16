@@ -30,6 +30,12 @@ from klim_font_diff.page import (
     write_index_page,
     write_ui_assets,
 )
+from klim_font_diff.release import (
+    ReleaseRef,
+    default_cache_path,
+    parse_release,
+    save_fonts_from_release,
+)
 from klim_font_diff.screenshot import (
     Screenshot,
     open_browser,
@@ -55,9 +61,11 @@ __all__ = [
     "KerningLocation",
     "KerningPair",
     "KerningValue",
+    "ReleaseRef",
     "Screenshot",
     "__version__",
     "add_glyph_codepoints",
+    "default_cache_path",
     "diff_kerning",
     "find_fonts",
     "get_font_names",
@@ -71,7 +79,9 @@ __all__ = [
     "match_fonts",
     "match_glyphs",
     "open_browser",
+    "parse_release",
     "save_fonts_at_commit",
+    "save_fonts_from_release",
     "take_screenshots",
     "write_hinting_page",
     "write_index_page",

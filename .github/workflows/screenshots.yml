@@ -4,12 +4,13 @@
 #
 #   jobs:
 #     hinting:
-#       uses: klim-type-foundry/klim-font-diff/.github/workflows/screenshots.yml@v0.8.0
+#       uses: klim-type-foundry/klim-font-diff/.github/workflows/screenshots.yml@v0.9.0
 #       with:
 #         fonts: fonts/ttf
 #
 # It compares the fonts with the same fonts in the pull request's base commit (or
-# in `commit`, or with the fonts in `fonts-before`), uploads the pages and
+# in `commit`, in a GitHub `release`'s assets, or with the fonts in
+# `fonts-before`), uploads the pages and
 # screenshots as an artifact, and lists the screenshots and kerning pairs that
 # changed in the job summary. See "Screenshots in GitHub Actions" in
 # docs/screenshots.md.
@@ -25,6 +26,23 @@ on:
         description: >-
           The old fonts, or folders of them, separated by spaces, to compare with
           rather than the fonts in a commit
+        required: false
+        type: string
+        default: ''
+      release:
+        description: >-
+          A GitHub release to compare the fonts with, as owner/repo@tag, or
+          owner/repo for the latest release, rather than a commit. For another
+          private repository, give a token that can read it as the release-token
+          secret
+        required: false
+        type: string
+        default: ''
+      release-assets:
+        description: >-
+          With release, the assets to download, by file name or label, with
+          wildcards, one on each line, e.g. "TTF" and "VF TTF" (default: every
+          zip file and TrueType font)
         required: false
         type: string
         default: ''
@@ -84,7 +102,13 @@ on:
         type: string
         # The release this workflow is from: tests/test_workflow.py checks that it
         # matches VERSION
-        default: 'klim-font-diff[screenshot]==0.8.0'
+        default: 'klim-font-diff[screenshot]==0.9.0'
+    secrets:
+      release-token:
+        description: >-
+          A token that can read the release's repository, if it's another private
+          repository (default: the workflow's GITHUB_TOKEN)
+        required: false
     outputs:
       artifact-url:
         description: The URL of the artifact with the pages and screenshots
@@ -131,6 +155,9 @@ jobs:
           KERNING: ${{ inputs.kerning }}
           FONTS: ${{ inputs.fonts }}
           FONTS_BEFORE: ${{ inputs.fonts-before }}
+          RELEASE: ${{ inputs.release }}
+          RELEASE_ASSETS: ${{ inputs.release-assets }}
+          GH_TOKEN: ${{ secrets.release-token || github.token }}
           COMMIT: ${{ inputs.commit || github.event.pull_request.base.sha }}
           SIZES: ${{ inputs.sizes }}
           PPEM: ${{ inputs.ppem }}
@@ -153,10 +180,18 @@ jobs:
           fi
           if [ "${#fonts_before[@]}" -gt 0 ]; then
             klim-font-diff "$command" -fb "${fonts_before[@]}" -fa "${fonts[@]}" "${options[@]}"
+          elif [ -n "$RELEASE" ]; then
+            # One asset on each line, as labels can have spaces, e.g. "VF TTF"
+            while IFS= read -r asset; do
+              if [ -n "$asset" ]; then
+                options+=(--release-asset "$asset")
+              fi
+            done <<< "$RELEASE_ASSETS"
+            klim-font-diff "$command" "${fonts[@]}" --release "$RELEASE" "${options[@]}"
           elif [ -n "$COMMIT" ]; then
             klim-font-diff "$command" "${fonts[@]}" --commit "$COMMIT" "${options[@]}"
           else
-            echo "::error::Give fonts-before or commit, outside of a pull request"
+            echo "::error::Give fonts-before, release or commit, outside of a pull request"
             exit 1
           fi
 

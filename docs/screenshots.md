@@ -62,7 +62,7 @@ on:
 
 jobs:
   hinting:
-    uses: klim-type-foundry/klim-font-diff/.github/workflows/screenshots.yml@v0.8.0
+    uses: klim-type-foundry/klim-font-diff/.github/workflows/screenshots.yml@v0.9.0
     with:
       fonts: fonts/ttf
 ```
@@ -73,7 +73,7 @@ It compares the fonts with the same fonts in the pull request's base commit, as
 summary, with a link to the artifact. It writes the [kerning pages](kerning.md)
 too, and adds the kerning pairs that changed to the job's summary (see
 [The summary](kerning.md#the-summary)), unless you give `kerning: false`. It installs the release of klim-font-diff
-that matches the tag you give, e.g. `v0.8.0`. GitHub's Windows runners render
+that matches the tag you give, e.g. `v0.9.0`. GitHub's Windows runners render
 with ClearType at 100% display scaling, in Microsoft Edge, which is already
 installed there.
 
@@ -83,7 +83,9 @@ Its inputs, all optional but `fonts`:
 |---|---|
 | `fonts` | The new fonts, or folders of them, separated by spaces, e.g. `fonts/ttf fonts/VF` |
 | `fonts-before` | The old fonts, or folders of them, separated by spaces, to compare with rather than the fonts in a commit, e.g. fonts you've downloaded from your last release |
-| `commit` | The commit to compare with, e.g. a tag. By default, the pull request's base commit: outside of a pull request, give `commit` or `fonts-before`. |
+| `release` | A GitHub release to compare with, as `--release` takes it, e.g. `klim-type-foundry/family@v1.2.0`, or `klim-type-foundry/family` for the latest release, rather than a commit (see [Comparing with a release](comparing-fonts.md#comparing-with-a-release)) |
+| `release-assets` | With `release`, the assets to download, as `--release-asset` takes them, one on each line, e.g. `TTF` and `VF TTF` (default: every zip file and TrueType font) |
+| `commit` | The commit to compare with, e.g. a tag. By default, the pull request's base commit: outside of a pull request, give `commit`, `release` or `fonts-before`. |
 | `sizes` | Sizes of the sample text's waterfall, as `--screenshot-sizes` (default: `9-24`) |
 | `ppem` | Sizes of the glyphs, separated by spaces, as `--screenshot-ppem` (default: `16`) |
 | `text` | The sample text, as `--screenshot-text` (default: `basic`) |
@@ -92,6 +94,24 @@ Its inputs, all optional but `fonts`:
 | `artifact-name` | The artifact's name (default: `hinting-screenshots`) |
 | `retention-days` | Days to keep the artifact for, e.g. `10` (default: `0`, the repository's setting, which is 90 days unless it's changed) |
 | `package` | The klim-font-diff package to install, as a pip requirement (default: the release the workflow is from) |
+
+For a release in another private repository, give a token that can read it as
+the `release-token` secret, as the workflow's own `GITHUB_TOKEN` can only read
+the repository it runs in:
+
+```yaml
+jobs:
+  hinting:
+    uses: klim-type-foundry/klim-font-diff/.github/workflows/screenshots.yml@v0.9.0
+    with:
+      fonts: fonts/ttf fonts/VF
+      release: klim-type-foundry/family
+      release-assets: |
+        TTF
+        VF TTF
+    secrets:
+      release-token: ${{ secrets.RELEASES_TOKEN }}
+```
 
 Its outputs are `artifact-url`, the artifact's URL, and `changed`, the number of
 screenshots that changed, e.g. for a later job to comment on the pull request.
@@ -108,7 +128,7 @@ on:
 jobs:
   hinting:
     if: github.event.label.name == 'hinting screenshots'
-    uses: klim-type-foundry/klim-font-diff/.github/workflows/screenshots.yml@v0.8.0
+    uses: klim-type-foundry/klim-font-diff/.github/workflows/screenshots.yml@v0.9.0
     with:
       fonts: fonts/ttf
 ```

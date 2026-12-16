@@ -76,6 +76,46 @@ repository, so `git` needs to be installed, and the commit needs to be there,
 e.g. `git fetch` first for `origin/main`. Fonts in
 [Git LFS](https://git-lfs.com) work too, if `git lfs` is installed.
 
+## Comparing with a release
+
+Give the new fonts, or folders of them, with `--release` to compare them with the
+fonts of the same names in a GitHub release's assets, e.g. the fonts you last
+released:
+
+```shell
+klim-font-diff fonts/ttf/ --release klim-type-foundry/family@v1.2.0
+klim-font-diff fonts/ttf/ --release klim-type-foundry/family
+```
+
+Give the release as `owner/repo@tag`, or `owner/repo` for the repository's latest
+release (not a draft or a pre-release). Its assets are downloaded, and zip files
+are unzipped, and the fonts in them are matched with the new fonts by their file
+names, wherever they are in the zip files. A font that's only in the new fonts
+is skipped, with a warning, as is a font in the release that isn't in the new
+fonts.
+
+By default, every zip file and TrueType font in the release is downloaded. To
+download only some, e.g. if the release has several versions of each font, give
+each with `--release-asset`, by its file name or its label (the name GitHub shows
+for it), with `*` and `?` as wildcards:
+
+```shell
+klim-font-diff fonts/ttf/ fonts/VF/ --release klim-type-foundry/family@v1.2.0 --release-asset TTF --release-asset "VF TTF"
+klim-font-diff fonts/ttf/ --release klim-type-foundry/family --release-asset "*-ttf.zip"
+```
+
+For a private repository, set `$GH_TOKEN` (or `$GITHUB_TOKEN`) to a token that
+can read it, or sign in to the [GitHub CLI](https://cli.github.com) with
+`gh auth login`. For GitHub Enterprise Server, set `$GITHUB_API_URL` to its API's
+URL, as GitHub Actions does.
+
+The downloaded assets are kept, so comparing with the same release again doesn't
+download them again, until an asset is replaced in the release. They're kept in
+`$KLIM_FONT_DIFF_CACHE` if it's set, or else in `klim-font-diff` in your cache
+folder: `~/Library/Caches` on macOS, `$XDG_CACHE_HOME` or `~/.cache` on Linux,
+and `%LOCALAPPDATA%\klim-font-diff\Cache` on Windows. The folder can be deleted at
+any time. Give `--no-release-cache` to download them again, without keeping them.
+
 ## Renamed glyphs
 
 Glyphs that were renamed are matched by their old names, if you give them with
@@ -117,14 +157,16 @@ usage:
   klim-font-diff all [-h] [-o OUT] [--old-names FILE] [--summary FILE] [--screenshot ...] [--version] BEFORE AFTER
   klim-font-diff all [-h] [-o OUT] [--old-names FILE] [--summary FILE] [--screenshot ...] [--version] -fb FONT [FONT ...] -fa FONT [FONT ...]
   klim-font-diff all [-h] [-o OUT] [--old-names FILE] [--summary FILE] [--screenshot ...] [--version] AFTER [AFTER ...] --commit [REF]
+  klim-font-diff all [-h] [-o OUT] [--old-names FILE] [--summary FILE] [--screenshot ...] [--version] AFTER [AFTER ...] --release OWNER/REPO[@TAG] [--release-asset NAME ...] [--no-release-cache]
 
 Write pages for every comparison of two versions of fonts: the hinting and the
 kerning, with an index page. Give the old and new font, or folders of them, or
 several fonts with -fb and -fa: fonts are matched by their file names. Or give
 the new fonts, or folders of them, in a git repository, with --commit to
-compare them with the fonts at the same paths in a commit. Browsers only apply
-TrueType hinting on Windows, so open the hinting pages on Windows, or take
-screenshots of them there with --screenshot.
+compare them with the fonts at the same paths in a commit, or with --release
+to compare them with the fonts in a GitHub release's assets. Browsers only
+apply TrueType hinting on Windows, so open the hinting pages on Windows, or
+take screenshots of them there with --screenshot.
 
 positional arguments:
   BEFORE AFTER          the old and the new font (TTF), or folders of fonts.
@@ -139,6 +181,20 @@ options:
   --commit [REF]        compare the new fonts with the fonts at the same paths
                         in this commit, e.g. HEAD~1 or a tag (default: HEAD,
                         the last commit)
+  --release OWNER/REPO[@TAG]
+                        compare the new fonts with the fonts of the same names
+                        in a GitHub release's assets (zip files or fonts),
+                        e.g. klim-type-foundry/family@v1.2.0, or the latest
+                        release without @TAG. For a private repository, set
+                        $GH_TOKEN, or sign in to the GitHub CLI
+  --release-asset NAME  with --release, an asset to download, by its file name
+                        or label, with wildcards, e.g. "VF TTF" or
+                        "*-ttf.zip". Give it again for each asset (default:
+                        every zip file and TrueType font)
+  --no-release-cache    with --release, download the assets again rather than
+                        use the ones kept from earlier runs, and don't keep
+                        them (they're kept in $KLIM_FONT_DIFF_CACHE, or klim-
+                        font-diff in your cache folder)
   -o, --out, --output OUT
                         folder for the pages and copies of the fonts (default:
                         klim-font-diff)

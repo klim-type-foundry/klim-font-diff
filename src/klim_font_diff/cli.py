@@ -15,6 +15,11 @@ from klim_font_diff.kerning import (
 )
 from klim_font_diff.matching import match_fonts
 from klim_font_diff.page import write_hinting_page, write_index_page
+from klim_font_diff.release import (
+    default_cache_path,
+    parse_release,
+    save_fonts_from_release,
+)
 from klim_font_diff.screenshot import (
     DEFAULT_PPEMS,
     DEFAULT_SIZES,
@@ -27,7 +32,8 @@ from klim_font_diff.screenshot import (
 _USAGE = """
   %(prog)s [-h] [-o OUT] [--old-names FILE] [--screenshot ...] [--version] BEFORE AFTER
   %(prog)s [-h] [-o OUT] [--old-names FILE] [--screenshot ...] [--version] -fb FONT [FONT ...] -fa FONT [FONT ...]
-  %(prog)s [-h] [-o OUT] [--old-names FILE] [--screenshot ...] [--version] AFTER [AFTER ...] --commit [REF]"""
+  %(prog)s [-h] [-o OUT] [--old-names FILE] [--screenshot ...] [--version] AFTER [AFTER ...] --commit [REF]
+  %(prog)s [-h] [-o OUT] [--old-names FILE] [--screenshot ...] [--version] AFTER [AFTER ...] --release OWNER/REPO[@TAG] [--release-asset NAME ...] [--no-release-cache]"""
 _ALL_USAGE = _USAGE.replace("[--old-names FILE]", "[--old-names FILE] [--summary FILE]")
 _KERNING_USAGE = _ALL_USAGE.replace(" [--screenshot ...]", "")
 
@@ -68,7 +74,8 @@ _FONTS_DESCRIPTION = (
     "Give the old and new font, or folders of them, or several fonts with "
     "-fb and -fa: fonts are matched by their file names. Or give the new "
     "fonts, or folders of them, in a git repository, with --commit to compare "
-    "them with the fonts at the same paths in a commit."
+    "them with the fonts at the same paths in a commit, or with --release to "
+    "compare them with the fonts in a GitHub release's assets."
 )
 _WINDOWS_DESCRIPTION = (
     "Browsers only apply TrueType hinting on Windows, so open the hinting pages on "
@@ -223,6 +230,29 @@ def _add_arguments(
         "e.g. HEAD~1 or a tag (default: HEAD, the last commit)",
     )
     parser.add_argument(
+        "--release",
+        metavar="OWNER/REPO[@TAG]",
+        help="compare the new fonts with the fonts of the same names in a GitHub "
+        "release's assets (zip files or fonts), e.g. "
+        "klim-type-foundry/family@v1.2.0, or the latest release without @TAG. For "
+        "a private repository, set $GH_TOKEN, or sign in to the GitHub CLI",
+    )
+    parser.add_argument(
+        "--release-asset",
+        action="append",
+        metavar="NAME",
+        help="with --release, an asset to download, by its file name or label, with "
+        'wildcards, e.g. "VF TTF" or "*-ttf.zip". Give it again for each asset '
+        "(default: every zip file and TrueType font)",
+    )
+    parser.add_argument(
+        "--no-release-cache",
+        action="store_true",
+        help="with --release, download the assets again rather than use the ones "
+        "kept from earlier runs, and don't keep them (they're kept in "
+        "$KLIM_FONT_DIFF_CACHE, or klim-font-diff in your cache folder)",
+    )
+    parser.add_argument(
         "-o",
         "--out",
         "--output",
@@ -317,6 +347,41 @@ def _run(
         else None
     )
 
+    if (args.release_asset or args.no_release_cache) and args.release is None:
+        parser.error("--release-asset and --no-release-cache need --release")
+    if args.release is not None:
+        if args.commit is not None:
+            parser.error("give --commit or --release, not both")
+        if args.fonts_before:
+            parser.error("give the new fonts with --release, not -fb")
+        after_paths = [*args.paths, *args.fonts_after]
+        if not after_paths:
+            parser.error("the new fonts are needed")
+        try:
+            release = parse_release(args.release)
+        except ValueError as error:
+            parser.error(str(error))
+        with tempfile.TemporaryDirectory() as temp_folder:
+            try:
+                before_paths = save_fonts_from_release(
+                    release,
+                    Path(temp_folder),
+                    args.release_asset,
+                    cache_path=None if args.no_release_cache else default_cache_path(),
+                )
+            except (OSError, ValueError) as error:
+                parser.error(str(error))
+            return _write_pages(
+                parser,
+                before_paths,
+                after_paths,
+                args.output,
+                page_writers,
+                str(release),
+                screenshot_options,
+                old_names,
+                getattr(args, "summary", None),
+            )
     if args.commit is not None:
         if args.fonts_before:
             parser.error("give the new fonts with --commit, not -fb")
@@ -412,7 +477,7 @@ def _write_pages(
     after_paths: list[Path],
     output_path: Path,
     page_writers: Sequence[_PageWriter],
-    commit: str | None = None,
+    source: str | None = None,
     screenshot_options: _ScreenshotOptions | None = None,
     old_names: dict[str, list[str]] | None = None,
     summary_path: Path | None = None,
@@ -421,13 +486,14 @@ def _write_pages(
     Writes the pages of each old and new font with the same name, with
     `page_writers`, and an index page if there are several, takes screenshots of
     the hinting pages with `screenshot_options`, and writes a summary of the
-    kerning to `summary_path`. Returns the command's exit code.
+    kerning to `summary_path`. `source` is the commit or release the old fonts
+    are from, if they're from one. Returns the command's exit code.
     """
     try:
         font_match = match_fonts(before_paths, after_paths)
     except (FileNotFoundError, ValueError) as error:
         parser.error(str(error))
-    if commit is None:
+    if source is None:
         for before_path in font_match.only_before:
             _warn(
                 parser,
@@ -444,12 +510,12 @@ def _write_pages(
         for before_path in font_match.only_before:
             _warn(
                 parser,
-                f"{before_path.name} was in {commit} but isn't now, so it's skipped",
+                f"{before_path.name} was in {source} but isn't now, so it's skipped",
             )
         for after_path in font_match.only_after:
-            _warn(parser, f"{after_path} wasn't in {commit}, so it's skipped")
+            _warn(parser, f"{after_path} wasn't in {source}, so it's skipped")
         if not font_match.pairs:
-            parser.error(f"none of the fonts were in {commit}")
+            parser.error(f"none of the fonts were in {source}")
 
     # A page that can't be written, e.g. of a font that can't be read, doesn't stop
     # the other pages

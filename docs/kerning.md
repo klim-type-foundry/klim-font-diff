@@ -26,13 +26,15 @@ usage:
   klim-font-diff kerning [-h] [-o OUT] [--old-names FILE] [--summary FILE] [--version] BEFORE AFTER
   klim-font-diff kerning [-h] [-o OUT] [--old-names FILE] [--summary FILE] [--version] -fb FONT [FONT ...] -fa FONT [FONT ...]
   klim-font-diff kerning [-h] [-o OUT] [--old-names FILE] [--summary FILE] [--version] AFTER [AFTER ...] --commit [REF]
+  klim-font-diff kerning [-h] [-o OUT] [--old-names FILE] [--summary FILE] [--version] AFTER [AFTER ...] --release OWNER/REPO[@TAG] [--release-asset NAME ...] [--no-release-cache]
 
 Write pages of the kerning pairs that were added, removed or modified between
 two versions of fonts, at each of a variable font's named instances. Give the
 old and new font, or folders of them, or several fonts with -fb and -fa: fonts
 are matched by their file names. Or give the new fonts, or folders of them, in
 a git repository, with --commit to compare them with the fonts at the same
-paths in a commit.
+paths in a commit, or with --release to compare them with the fonts in a
+GitHub release's assets.
 
 positional arguments:
   BEFORE AFTER          the old and the new font (TTF), or folders of fonts.
@@ -47,6 +49,20 @@ options:
   --commit [REF]        compare the new fonts with the fonts at the same paths
                         in this commit, e.g. HEAD~1 or a tag (default: HEAD,
                         the last commit)
+  --release OWNER/REPO[@TAG]
+                        compare the new fonts with the fonts of the same names
+                        in a GitHub release's assets (zip files or fonts),
+                        e.g. klim-type-foundry/family@v1.2.0, or the latest
+                        release without @TAG. For a private repository, set
+                        $GH_TOKEN, or sign in to the GitHub CLI
+  --release-asset NAME  with --release, an asset to download, by its file name
+                        or label, with wildcards, e.g. "VF TTF" or
+                        "*-ttf.zip". Give it again for each asset (default:
+                        every zip file and TrueType font)
+  --no-release-cache    with --release, download the assets again rather than
+                        use the ones kept from earlier runs, and don't keep
+                        them (they're kept in $KLIM_FONT_DIFF_CACHE, or klim-
+                        font-diff in your cache folder)
   -o, --out, --output OUT
                         folder for the pages and copies of the fonts (default:
                         klim-font-diff)
